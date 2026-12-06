@@ -1,0 +1,1000 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Lyric Studio Pro — লিরিক ভিডিও মেকার</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atma:wght@600&family=Baloo+Da+2:wght@700&family=Hind+Siliguri:wght@500;600;700&family=Montserrat:wght@700&family=Noto+Serif+Bengali:wght@600;700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#080B12; --surface:#121723; --surface2:#1B2233; --surface3:#252E45;
+  --cyan:#00E5FF; --purple:#9D4EDD; --mint:#00F5D4; --red:#FF3366; --amber:#FFB703;
+  --text:#F1F5F9; --muted:#8FA0B8; --border:#273049;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+body{background:radial-gradient(1200px 500px at 50% -10%,#14203a 0%,var(--bg) 60%);color:var(--text);
+  font-family:"Hind Siliguri",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans Bengali",sans-serif;
+  display:flex;justify-content:center;min-height:100vh}
+.app{width:100%;max-width:540px;padding:10px 12px 40px;display:flex;flex-direction:column;gap:10px}
+header{display:flex;align-items:center;justify-content:space-between;padding:4px 2px}
+.brand{display:flex;align-items:center;gap:10px}
+.logo{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,var(--cyan),var(--purple));
+  display:grid;place-items:center;font-weight:900;color:#05080F;font-size:19px}
+.brand h1{margin:0;font-size:17px;line-height:1.1}
+.brand small{color:var(--cyan);font-size:11px;display:block;max-width:210px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.head-actions{display:flex;gap:6px;align-items:center}
+.badge{padding:5px 9px;border-radius:8px;font-size:11px;font-weight:700;background:var(--surface2);border:1px solid var(--border);color:var(--cyan)}
+.stage-wrap{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:10px;display:flex;flex-direction:column;align-items:center;gap:8px;
+  position:sticky;top:6px;z-index:20;box-shadow:0 14px 30px rgba(0,0,0,.5)}
+canvas#stage{background:#05070C;border-radius:12px;width:auto;height:auto;max-width:100%;max-height:40vh;border:1px solid rgba(0,229,255,.3);display:block}
+.transport{width:100%;display:flex;align-items:center;gap:8px}
+.play-btn{width:44px;height:44px;border-radius:50%;border:none;background:linear-gradient(135deg,var(--cyan),#2979FF);color:#040810;font-weight:900;font-size:16px;cursor:pointer;flex-shrink:0}
+input[type=range]{accent-color:var(--cyan);width:100%;cursor:pointer}
+.time-pill{font-size:11px;font-weight:700;color:var(--cyan);min-width:84px;text-align:right;font-variant-numeric:tabular-nums}
+.tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;background:var(--surface);padding:4px;border-radius:13px;border:1px solid var(--border)}
+.tab{border:none;background:transparent;color:var(--muted);padding:10px 2px;border-radius:10px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit}
+.tab.active{background:var(--cyan);color:#05080F}
+.panel{display:none;flex-direction:column;gap:12px;background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:14px}
+.panel.active{display:flex}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.btn{border:none;border-radius:11px;padding:11px 14px;font-weight:700;font-size:13px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-family:inherit}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn-primary{background:var(--cyan);color:#040810}
+.btn-purple{background:var(--purple);color:#fff}
+.btn-surface{background:var(--surface2);color:var(--text);border:1px solid var(--border)}
+.btn-danger{background:rgba(255,51,102,.15);color:#FF7A9A;border:1px solid rgba(255,51,102,.4)}
+.btn-full{width:100%}
+.btn-big{padding:15px 14px;font-size:15px}
+.chip{padding:8px 12px;border-radius:10px;font-size:12px;font-weight:700;background:var(--surface2);color:var(--text);border:1px solid var(--border);cursor:pointer;font-family:inherit}
+.chip.active{background:var(--cyan);color:#040810;border-color:var(--cyan)}
+label{font-size:12px;color:var(--muted);font-weight:600;display:block;margin-bottom:5px}
+input[type=text],input[type=search],textarea,select{width:100%;background:var(--surface2);color:var(--text);border:1px solid var(--border);border-radius:11px;padding:11px;font-size:14px;font-family:inherit}
+input[type=file]{width:100%;font-size:12px;color:var(--muted)}
+textarea{resize:vertical;line-height:1.5}
+.card-box{background:var(--surface2);border:1px solid var(--border);border-radius:13px;padding:11px;display:flex;flex-direction:column;gap:9px}
+.card-box.hl{background:rgba(0,229,255,.07);border-color:rgba(0,229,255,.4)}
+.check{display:flex;align-items:center;gap:7px;margin:0;color:#CBD5E1;cursor:pointer;font-size:12.5px}
+.sync-list{display:flex;flex-direction:column;gap:6px;max-height:340px;overflow-y:auto;position:relative}
+.sync-item{background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:9px 10px;display:flex;flex-direction:column;gap:6px;cursor:pointer}
+.sync-item.selected{border-color:var(--purple);background:rgba(157,78,221,.15)}
+.sync-item.playing{border-color:var(--cyan);background:rgba(0,229,255,.12)}
+.sync-top{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap}
+.sync-time{font-size:11px;color:var(--cyan);font-weight:700;font-variant-numeric:tabular-nums}
+.sync-text{font-size:14px;font-weight:600;line-height:1.4}
+.mini-btn{border:none;border-radius:7px;padding:6px 8px;font-size:11px;font-weight:700;background:var(--surface3);color:#fff;cursor:pointer;font-family:inherit}
+.mini-btn.accent{background:var(--cyan);color:#040810}
+.mini-btn.red{background:rgba(255,51,102,.25);color:#FF9DB4}
+.note{font-size:12px;color:var(--muted);background:var(--surface2);padding:10px 12px;border-radius:11px;border:1px solid var(--border);line-height:1.55}
+.lib-item{background:var(--surface2);border:1px solid var(--border);border-radius:13px;padding:11px;display:flex;flex-direction:column;gap:8px}
+.lib-item.current{border-color:var(--mint)}
+.lib-title{font-weight:700;font-size:14.5px}
+.lib-meta{font-size:11.5px;color:var(--muted);display:flex;gap:8px;flex-wrap:wrap}
+.tag{background:var(--surface3);padding:2px 7px;border-radius:6px;font-size:11px;color:#CBD5E1}
+h3{margin:4px 0 0;font-size:14px;color:var(--cyan)}
+.progress{height:8px;border-radius:5px;background:var(--surface3);overflow:hidden}
+.progress>i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--cyan),var(--purple));transition:width .2s}
+/* clip grid */
+.clip-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.clip-card{position:relative;border-radius:12px;overflow:hidden;border:2px solid var(--border);background:var(--surface3);cursor:pointer;aspect-ratio:3/4}
+.clip-card.sel{border-color:var(--mint);box-shadow:0 0 0 1px var(--mint) inset}
+.clip-card img{width:100%;height:100%;object-fit:cover;display:block;opacity:.75}
+.clip-card.sel img{opacity:1}
+.clip-card .noimg{width:100%;height:100%;display:grid;place-items:center;font-size:26px;color:var(--muted)}
+.clip-card .ord{position:absolute;top:5px;left:5px;min-width:22px;height:22px;border-radius:11px;background:var(--mint);color:#04120F;font-size:12px;font-weight:800;display:grid;place-items:center;padding:0 5px}
+.clip-card .cdur{position:absolute;bottom:22px;right:5px;background:rgba(0,0,0,.65);padding:1px 6px;border-radius:6px;font-size:10px;font-weight:700}
+.clip-card .cname{position:absolute;left:0;right:0;bottom:0;padding:3px 6px;background:rgba(0,0,0,.72);font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.clip-card .cdel{position:absolute;top:4px;right:4px;width:24px;height:24px;border:none;border-radius:7px;background:rgba(255,51,102,.75);color:#fff;font-size:12px;font-weight:800;cursor:pointer}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(30px);background:#0F1526;color:#fff;border:1px solid var(--cyan);
+  padding:11px 16px;border-radius:12px;font-size:13px;font-weight:600;opacity:0;pointer-events:none;transition:.25s;z-index:200;max-width:92vw;text-align:center}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.65);display:none;align-items:center;justify-content:center;z-index:300;padding:16px}
+.modal-bg.show{display:flex}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:16px;width:100%;max-width:420px;display:flex;flex-direction:column;gap:12px}
+.modal h4{margin:0;font-size:15px;line-height:1.5}
+.syncbar{width:100%;display:flex;gap:8px;align-items:center}
+.syncbar .btn{flex:0 0 auto;padding:13px 18px;font-size:16px;border-radius:13px}
+.syncbar .hint{flex:1;min-width:0;font-size:12.5px;color:#CBD5E1;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.bgvid{position:fixed;right:0;bottom:0;width:2px;height:2px;opacity:.01;pointer-events:none}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">
+      <div class="logo">♪</div>
+      <div>
+        <h1>Lyric Studio Pro</h1>
+        <small id="projLabel">নতুন প্রজেক্ট (সেভ করা হয়নি)</small>
+      </div>
+    </div>
+    <div class="head-actions">
+      <span id="ratioBadge" class="badge">9:16</span>
+      <button id="quickSaveBtn" class="btn btn-purple" style="padding:8px 11px">💾 সেভ</button>
+    </div>
+  </header>
+
+  <div class="stage-wrap">
+    <canvas id="stage" width="540" height="960"></canvas>
+    <div class="transport">
+      <button id="playBtn" class="play-btn" title="Play / Pause">▶</button>
+      <input id="seekBar" type="range" min="0" max="1000" value="0" />
+      <div id="timeLabel" class="time-pill">00:00 / 00:10</div>
+    </div>
+    <div class="syncbar">
+      <button id="floatSyncBtn" class="btn btn-purple">📍 সিঙ্ক</button>
+      <div id="nextLineHint" class="hint">পরের লাইন: —</div>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" data-tab="sync">সিঙ্ক</button>
+    <button class="tab" data-tab="media">মিডিয়া</button>
+    <button class="tab" data-tab="style">স্টাইল</button>
+    <button class="tab" data-tab="lyrics">লিরিক</button>
+    <button class="tab" data-tab="lib">লাইব্রেরি</button>
+  </div>
+
+  <!-- SYNC -->
+  <div id="tab-sync" class="panel active">
+    <div class="note">গান চালান → যে লাইনটা গাওয়া শুরু হবে ঠিক তখন <b>📍 সিঙ্ক</b> চাপুন। প্রতিবার চাপলে পরের লাইন অটো সিলেক্ট হবে।</div>
+    <button id="markSyncBtn" class="btn btn-purple btn-big btn-full">📍 এই লাইন এখানে সিঙ্ক করুন</button>
+    <div class="row">
+      <button id="nudgeBackBtn" class="btn btn-surface" style="flex:1">↺ −2s</button>
+      <button id="nudgeFwdBtn" class="btn btn-surface" style="flex:1">+2s ↻</button>
+      <button id="shiftAllBack" class="btn btn-surface" style="flex:1">সব −0.5s</button>
+      <button id="shiftAllFwd" class="btn btn-surface" style="flex:1">সব +0.5s</button>
+    </div>
+    <div id="syncList" class="sync-list"></div>
+  </div>
+
+  <!-- MEDIA -->
+  <div id="tab-media" class="panel">
+    <div class="card-box hl">
+      <label style="color:var(--cyan);margin:0">🎬 ব্যাকগ্রাউন্ড ক্লিপ (কনসার্ট / লাইভ ফিল)</label>
+      <div class="note" style="background:transparent;border:none;padding:0">একসাথে ৫-৬টা (বা বেশি) ক্লিপ দিন। গানের সময় ধরে ক্লিপগুলো পরপর বদলাবে। যে ক্লিপগুলো এই গানে চান সেগুলোতে ট্যাপ করে বাছুন (সবুজ ঘের)। ক্লিপ একবার যোগ করলে <b>সব গানের জন্য</b> লাইব্রেরিতে থেকে যাবে।</div>
+      <input id="clipInput" type="file" accept="video/*" multiple />
+      <div id="clipGrid" class="clip-grid"></div>
+      <div class="row">
+        <button id="clipAllBtn" class="mini-btn">সব বাছুন</button>
+        <button id="clipNoneBtn" class="mini-btn">সব বাদ দিন</button>
+      </div>
+      <div id="clipInfo" class="lib-meta"></div>
+    </div>
+
+    <div class="card-box">
+      <label style="margin:0">⚡ প্রিসেট</label>
+      <div class="row">
+        <button class="chip" data-preset="concert">🎸 কনসার্ট লাইভ</button>
+        <button class="chip" data-preset="cinema">🎞 সিনেমাটিক</button>
+      </div>
+      <div>
+        <label>প্রতিটা ক্লিপ কত সেকেন্ড দেখাবে: <span id="segVal">6</span> সে.</label>
+        <input id="segSlider" type="range" min="2" max="30" step="1" value="6" />
+      </div>
+      <div>
+        <label>এক ক্লিপ থেকে আরেক ক্লিপে যাওয়া</label>
+        <div class="row">
+          <button class="chip" data-k="xfade" data-v="0">কাট (ঝটকা)</button>
+          <button class="chip" data-k="xfade" data-v="500">০.৫ সে. ফেড</button>
+          <button class="chip" data-k="xfade" data-v="1000">১ সে. ফেড</button>
+        </div>
+      </div>
+      <div class="row">
+        <label class="check"><input id="shuffleCheck" type="checkbox" checked /> ক্লিপের ক্রম এলোমেলো</label>
+        <button id="reshuffleBtn" class="mini-btn accent">🔀 নতুন ক্রম</button>
+      </div>
+      <label class="check"><input id="liveFxCheck" type="checkbox" checked /> 🔥 লাইভ ইফেক্ট (ক্যামেরা জুম, কাঁপুনি, বিটে আলো, কাট-ফ্ল্যাশ)</label>
+      <div>
+        <label>ইফেক্টের শক্তি: <span id="fxVal">60</span>%</label>
+        <input id="fxSlider" type="range" min="0" max="100" value="60" />
+      </div>
+    </div>
+
+    <div class="card-box">
+      <label style="margin:0">🎵 গান (MP3 / M4A / WAV)</label>
+      <input id="audioInput" type="file" accept="audio/*" />
+      <div class="row" style="justify-content:space-between">
+        <span id="audioName" class="lib-meta">কোনো গান নেই</span>
+        <button id="clearAudioBtn" type="button" class="mini-btn red">সরান</button>
+      </div>
+    </div>
+    <div class="card-box">
+      <label style="margin:0">🖼 ব্যাকগ্রাউন্ড ছবি (ক্লিপ না থাকলে)</label>
+      <input id="bgInput" type="file" accept="image/*" />
+      <div class="row" style="justify-content:flex-end"><button id="clearImageBtn" type="button" class="mini-btn red">সরান</button></div>
+    </div>
+    <div class="row">
+      <div style="flex:1;min-width:140px"><label>গানের নাম</label><input id="titleInput" type="text" value="তুমি আসবে বলে" /></div>
+      <div style="flex:1;min-width:140px"><label>শিল্পী</label><input id="artistInput" type="text" value="" /></div>
+    </div>
+    <div class="row">
+      <button id="exportBtn" class="btn btn-primary btn-big" style="flex:1">🎞 ভিডিও রেন্ডার করুন</button>
+      <button id="cancelExportBtn" class="btn btn-danger btn-big" style="display:none">⏹ বন্ধ</button>
+    </div>
+    <div class="progress" id="expProgressWrap" style="display:none"><i id="expProgress"></i></div>
+    <div id="exportStatus" class="note">রেন্ডার চলার সময় স্ক্রিন অন রাখুন এবং অন্য অ্যাপে যাবেন না। শেষ হলে ভিডিও অটো লাইব্রেরিতে সেভ হবে।</div>
+    <div id="exportResult" class="row"></div>
+  </div>
+
+  <!-- STYLE -->
+  <div id="tab-style" class="panel">
+    <div><label>ভিডিও রেশিও</label>
+      <div class="row">
+        <button class="chip" data-k="ratio" data-v="9:16">9:16 মোবাইল</button>
+        <button class="chip" data-k="ratio" data-v="1:1">1:1 স্কয়ার</button>
+        <button class="chip" data-k="ratio" data-v="16:9">16:9 ইউটিউব</button>
+      </div></div>
+    <div><label>নিয়ন কালার</label>
+      <div class="row">
+        <button class="chip" data-k="color" data-v="#00E5FF">সায়ান</button>
+        <button class="chip" data-k="color" data-v="#E0AAFF">ভায়োলেট</button>
+        <button class="chip" data-k="color" data-v="#FFD700">গোল্ডেন</button>
+        <button class="chip" data-k="color" data-v="#00FF88">মিন্ট</button>
+        <button class="chip" data-k="color" data-v="#FF5C7A">রোজ</button>
+        <button class="chip" data-k="color" data-v="#FFFFFF">হোয়াইট</button>
+      </div></div>
+    <div><label>ফন্ট সাইজ: <span id="fontSizeVal">34</span>px</label><input id="fontSizeSlider" type="range" min="20" max="60" value="34" /></div>
+    <div><label>ব্যাকগ্রাউন্ড ডিম: <span id="dimVal">35</span>%</label><input id="dimSlider" type="range" min="0" max="85" value="35" /></div>
+    <div><label>টেক্সট অবস্থান</label>
+      <div class="row">
+        <button class="chip" data-k="pos" data-v="Top">উপরে</button>
+        <button class="chip" data-k="pos" data-v="Center">মাঝামাঝি</button>
+        <button class="chip" data-k="pos" data-v="Bottom">নিচে</button>
+      </div></div>
+    <div><label>অ্যানিমেশন</label>
+      <div class="row">
+        <button class="chip" data-k="anim" data-v="Fade">Fade</button>
+        <button class="chip" data-k="anim" data-v="Slide">Slide</button>
+        <button class="chip" data-k="anim" data-v="Typewriter">Typewriter</button>
+        <button class="chip" data-k="anim" data-v="Bounce">Bounce</button>
+        <button class="chip" data-k="anim" data-v="Zoom">Zoom</button>
+      </div></div>
+    <div><label>ফন্ট</label>
+      <div class="row">
+        <button class="chip" data-k="font" data-v="Hind Siliguri" style="font-family:'Hind Siliguri'">Hind Siliguri</button>
+        <button class="chip" data-k="font" data-v="Noto Serif Bengali" style="font-family:'Noto Serif Bengali'">Noto Serif</button>
+        <button class="chip" data-k="font" data-v="Baloo Da 2" style="font-family:'Baloo Da 2'">Baloo Da 2</button>
+        <button class="chip" data-k="font" data-v="Atma" style="font-family:'Atma'">Atma</button>
+        <button class="chip" data-k="font" data-v="Playfair Display">Playfair</button>
+        <button class="chip" data-k="font" data-v="Montserrat">Montserrat</button>
+      </div></div>
+    <div class="card-box">
+      <label class="check"><input id="showHeaderCheck" type="checkbox" checked /> গানের নাম ও শিল্পী দেখান</label>
+      <label class="check"><input id="showBoxCheck" type="checkbox" checked /> লিরিকের পেছনে বক্স</label>
+      <label class="check"><input id="showNextCheck" type="checkbox" checked /> পরের লাইনের প্রিভিউ</label>
+      <label class="check"><input id="showBarsCheck" type="checkbox" checked /> সাউন্ডওয়েভ ও প্রগ্রেস বার</label>
+    </div>
+  </div>
+
+  <!-- LYRICS -->
+  <div id="tab-lyrics" class="panel">
+    <label>বাংলা লিরিক অথবা LRC ([00:05.00] লাইন) পেস্ট করুন</label>
+    <textarea id="lyricsText" rows="9" placeholder="প্রতি লাইনে একটি করে লিরিক লিখুন..."></textarea>
+    <div class="row">
+      <button id="parseLyricsBtn" class="btn btn-primary" style="flex:1">লিরিক আপডেট করুন</button>
+      <button id="evenBtn" class="btn btn-surface" style="flex:1">সমান ভাগে সাজান</button>
+    </div>
+    <div class="row">
+      <button id="downloadLrcBtn" class="btn btn-surface" style="flex:1">LRC ডাউনলোড</button>
+      <label class="btn btn-surface" style="flex:1;margin:0;color:var(--text)">LRC ফাইল খুলুন<input id="lrcFile" type="file" accept=".lrc,.txt,text/plain" style="display:none"></label>
+    </div>
+    <div class="note">ভয়েস টাইপিং-এ ভুল হলে সিঙ্ক ট্যাবে প্রতিটি লাইনের পাশে ✎ চেপে ঠিক করতে পারবেন।</div>
+  </div>
+
+  <!-- LIBRARY -->
+  <div id="tab-lib" class="panel">
+    <div class="row">
+      <button id="saveProjBtn" class="btn btn-primary" style="flex:1">💾 সেভ / আপডেট</button>
+      <button id="saveNewBtn" class="btn btn-surface" style="flex:1">➕ নতুন হিসেবে সেভ</button>
+    </div>
+    <button id="newProjBtn" class="btn btn-surface btn-full">📄 নতুন খালি প্রজেক্ট</button>
+    <input id="libSearch" type="search" placeholder="🔍 গান খুঁজুন..." />
+    <h3>🎵 আমার গান ও প্রজেক্ট</h3>
+    <div id="projList" style="display:flex;flex-direction:column;gap:8px"></div>
+    <h3>🎞 রেন্ডার করা ভিডিও</h3>
+    <div id="renderList" style="display:flex;flex-direction:column;gap:8px"></div>
+    <div id="storageInfo" class="note"></div>
+  </div>
+</div>
+
+<div id="toast"></div>
+<div id="modalBg" class="modal-bg"><div class="modal">
+  <h4 id="modalTitle"></h4>
+  <textarea id="modalInput" rows="3" style="display:none"></textarea>
+  <div class="row" style="justify-content:flex-end">
+    <button id="modalCancel" class="btn btn-surface">বাতিল</button>
+    <button id="modalOk" class="btn btn-primary">ঠিক আছে</button>
+  </div>
+</div></div>
+
+<audio id="audioEl" preload="auto"></audio>
+<video id="vidA" class="bgvid" playsinline webkit-playsinline muted loop preload="auto"></video>
+<video id="vidB" class="bgvid" playsinline webkit-playsinline muted loop preload="auto"></video>
+
+<script>
+/* MP4FIX — turns the fragmented MP4 that MediaRecorder produces into a normal, "faststart" MP4
+   (proper duration, seek table, interleaved audio/video) and, where the browser can, re-encodes
+   Opus audio to AAC so Facebook / InShot / VivaVideo / gallery players accept it. */
+const MP4FIX = (() => {
+'use strict';
+const te = new TextEncoder();
+const u32 = n => new Uint8Array([(n>>>24)&255,(n>>>16)&255,(n>>>8)&255,n&255]);
+const u16 = n => new Uint8Array([(n>>>8)&255,n&255]);
+const zeros = n => new Uint8Array(n);
+function cat(...a){ let n=0; for(const x of a) n+=x.length; const o=new Uint8Array(n); let p=0; for(const x of a){ o.set(x,p); p+=x.length; } return o; }
+const box  = (t,...k) => { const b=cat(...k); return cat(u32(8+b.length), te.encode(t), b); };
+const fbox = (t,v,f,...k) => box(t, new Uint8Array([v,(f>>16)&255,(f>>8)&255,f&255]), ...k);
+function u32arr(arr){ const o=new Uint8Array(arr.length*4), dv=new DataView(o.buffer); for(let i=0;i<arr.length;i++) dv.setUint32(i*4, arr[i]>>>0); return o; }
+const MATRIX = cat(u32(0x00010000),u32(0),u32(0),u32(0),u32(0x00010000),u32(0),u32(0),u32(0),u32(0x40000000));
+
+/* ---------------- parsing ---------------- */
+function listBoxes(dv, start, end){
+  const out=[]; let p=start;
+  while(p+8<=end){
+    let size=dv.getUint32(p), hdr=8;
+    const type=String.fromCharCode(dv.getUint8(p+4),dv.getUint8(p+5),dv.getUint8(p+6),dv.getUint8(p+7));
+    if(size===1){ if(p+16>end) break; size=Number(dv.getBigUint64(p+8)); hdr=16; }
+    else if(size===0){ size=end-p; }
+    if(size<hdr) break;
+    if(p+size>end) size=end-p;                 // tolerate a truncated tail
+    out.push({type,start:p,body:p+hdr,end:p+size}); p+=size;
+  }
+  return out;
+}
+const kids = (dv,b) => listBoxes(dv,b.body,b.end);
+const kid  = (dv,b,t) => kids(dv,b).find(x=>x.type===t);
+
+function parse(u8){
+  const dv=new DataView(u8.buffer,u8.byteOffset,u8.byteLength);
+  const top=listBoxes(dv,0,u8.length);
+  const moov=top.find(b=>b.type==='moov');
+  if(!moov) throw new Error('moov box not found');
+  const byId=new Map(), trex=new Map();
+  for(const trak of kids(dv,moov).filter(b=>b.type==='trak')){
+    const tkhd=kid(dv,trak,'tkhd'), v=dv.getUint8(tkhd.body);
+    const id=dv.getUint32(tkhd.body+(v?20:12));
+    const wOff=tkhd.body+(v?88:76);
+    const mdia=kid(dv,trak,'mdia'), mdhd=kid(dv,mdia,'mdhd'), mv=dv.getUint8(mdhd.body);
+    const timescale=dv.getUint32(mdhd.body+(mv?20:12));
+    const hdlr=kid(dv,mdia,'hdlr');
+    const type=String.fromCharCode(dv.getUint8(hdlr.body+8),dv.getUint8(hdlr.body+9),dv.getUint8(hdlr.body+10),dv.getUint8(hdlr.body+11));
+    const stsd=kid(dv,kid(dv,kid(dv,mdia,'minf'),'stbl'),'stsd');
+    byId.set(id,{id,type,timescale,
+      stsd:u8.slice(stsd.start,stsd.end),
+      w:dv.getUint32(wOff), h:dv.getUint32(wOff+4),
+      samples:[], firstDts:null, dts:0});
+  }
+  const mvex=kid(dv,moov,'mvex');
+  if(mvex) for(const t of kids(dv,mvex).filter(b=>b.type==='trex')){
+    trex.set(dv.getUint32(t.body+4),{dur:dv.getUint32(t.body+12),size:dv.getUint32(t.body+16),flags:dv.getUint32(t.body+20)});
+  }
+  for(const moof of top.filter(b=>b.type==='moof')){
+    for(const traf of kids(dv,moof).filter(b=>b.type==='traf')){
+      const tfhd=kid(dv,traf,'tfhd'); const tf=dv.getUint32(tfhd.body)&0xffffff;
+      let p=tfhd.body+4; const id=dv.getUint32(p); p+=4;
+      const tr=byId.get(id); if(!tr) continue;
+      const dx=trex.get(id)||{dur:0,size:0,flags:0};
+      let base=moof.start;
+      if(tf&1){ base=Number(dv.getBigUint64(p)); p+=8; }
+      if(tf&2) p+=4;
+      const dDur=(tf&8)?dv.getUint32(p):dx.dur; if(tf&8) p+=4;
+      const dSize=(tf&0x10)?dv.getUint32(p):dx.size; if(tf&0x10) p+=4;
+      const dFlags=(tf&0x20)?dv.getUint32(p):dx.flags;
+      const tfdt=kid(dv,traf,'tfdt');
+      if(tfdt){
+        const tv=dv.getUint8(tfdt.body);
+        const bt=tv?Number(dv.getBigUint64(tfdt.body+4)):dv.getUint32(tfdt.body+4);
+        if(tr.firstDts===null){ tr.firstDts=bt; tr.dts=bt; }
+        else if(bt>tr.dts && tr.samples.length){ tr.samples[tr.samples.length-1].dur += (bt-tr.dts); tr.dts=bt; }
+      } else if(tr.firstDts===null){ tr.firstDts=0; }
+      let cursor=base;
+      for(const trun of kids(dv,traf).filter(b=>b.type==='trun')){
+        const tv=dv.getUint8(trun.body), fl=dv.getUint32(trun.body)&0xffffff, cnt=dv.getUint32(trun.body+4);
+        let q=trun.body+8, start=cursor, firstFlags=null;
+        if(fl&1){ start=base+dv.getInt32(q); q+=4; }
+        if(fl&4){ firstFlags=dv.getUint32(q); q+=4; }
+        for(let i=0;i<cnt;i++){
+          const dur=(fl&0x100)?dv.getUint32(q):dDur; if(fl&0x100) q+=4;
+          const size=(fl&0x200)?dv.getUint32(q):dSize; if(fl&0x200) q+=4;
+          let flags=(fl&0x400)?dv.getUint32(q):dFlags; if(fl&0x400) q+=4;
+          if(i===0 && firstFlags!==null) flags=firstFlags;
+          let cto=0; if(fl&0x800){ cto=tv?dv.getInt32(q):dv.getUint32(q); q+=4; }
+          if(start+size>u8.length) throw new Error('sample outside file');
+          tr.samples.push({data:u8.subarray(start,start+size),dur,cto,sync:((flags>>>16)&1)===0});
+          start+=size; tr.dts+=dur;
+        }
+        cursor=start;
+      }
+    }
+  }
+  const tracks=[...byId.values()].filter(t=>t.samples.length && (t.type==='vide'||t.type==='soun'));
+  tracks.forEach(t=>{ if(t.firstDts===null) t.firstDts=0; });
+  if(!tracks.length) throw new Error('no samples');
+  return tracks;
+}
+
+/* ---------------- building ---------------- */
+function runs(vals){ const out=[]; for(const v of vals){ const l=out[out.length-1]; if(l&&l[1]===v) l[0]++; else out.push([1,v]); } return out; }
+
+function buildTrak(t, movieMs){
+  const durMs=Math.round((t.off+t.total/t.timescale)*1000);
+  const isV=t.type==='vide';
+  const tkhd=fbox('tkhd',0,7,u32(0),u32(0),u32(t.id),u32(0),u32(durMs),zeros(8),u16(0),u16(0),u16(isV?0:0x0100),u16(0),MATRIX,u32(isV?t.w:0),u32(isV?t.h:0));
+  let edts=zeros(0);
+  if(t.off>0.01){
+    edts=box('edts',fbox('elst',0,0,u32(2),
+      u32(Math.round(t.off*1000)),u32(0xffffffff),u32(0x00010000),
+      u32(Math.round(t.total/t.timescale*1000)),u32(0),u32(0x00010000)));
+  }
+  const mdhd=fbox('mdhd',0,0,u32(0),u32(0),u32(t.timescale),u32(t.total),u16(0x55c4),u16(0));
+  const hdlr=fbox('hdlr',0,0,u32(0),te.encode(t.type),zeros(12),te.encode(isV?'VideoHandler':'SoundHandler'),zeros(1));
+  const media=isV?fbox('vmhd',0,1,zeros(8)):fbox('smhd',0,0,zeros(4));
+  const dinf=box('dinf',fbox('dref',0,0,u32(1),fbox('url ',0,1)));
+  const sr=runs(t.samples.map(s=>s.dur));
+  const stts=fbox('stts',0,0,u32(sr.length),...sr.map(r=>cat(u32(r[0]),u32(r[1]))));
+  let ctts=zeros(0);
+  if(t.samples.some(s=>s.cto!==0)){
+    const cr=runs(t.samples.map(s=>s.cto)); const neg=cr.some(r=>r[1]<0);
+    ctts=fbox('ctts',neg?1:0,0,u32(cr.length),...cr.map(r=>cat(u32(r[0]),u32(r[1]))));
+  }
+  let stss=zeros(0);
+  if(isV && t.samples.some(s=>!s.sync)){
+    const idx=[]; t.samples.forEach((s,i)=>{ if(s.sync) idx.push(i+1); });
+    stss=fbox('stss',0,0,u32(idx.length),u32arr(idx));
+  }
+  const cr2=runs(t.chunks.map(c=>c.count)); const stscRows=[]; let chunkNo=1;
+  for(const [n,count] of cr2){ stscRows.push(u32(chunkNo),u32(count),u32(1)); chunkNo+=n; }
+  const stsc=fbox('stsc',0,0,u32(cr2.length),...stscRows);
+  const stsz=fbox('stsz',0,0,u32(0),u32(t.samples.length),u32arr(t.samples.map(s=>s.data.length)));
+  const stco=fbox('stco',0,0,u32(t.co.length),u32arr(t.co));
+  const stbl=box('stbl',t.stsd,stts,ctts,stss,stsc,stsz,stco);
+  const minf=box('minf',media,dinf,stbl);
+  return box('trak',tkhd,edts,box('mdia',mdhd,hdlr,minf));
+}
+function buildMoov(tracks, movieMs){
+  const maxId=Math.max(...tracks.map(t=>t.id));
+  const mvhd=fbox('mvhd',0,0,u32(0),u32(0),u32(1000),u32(movieMs),u32(0x00010000),u16(0x0100),zeros(10),MATRIX,zeros(24),u32(maxId+1));
+  return box('moov',mvhd,...tracks.map(t=>buildTrak(t,movieMs)));
+}
+function build(tracks){
+  const t0=Math.min(...tracks.map(t=>t.firstDts/t.timescale));
+  for(const t of tracks){
+    t.total=t.samples.reduce((a,s)=>a+s.dur,0);
+    t.off=t.firstDts/t.timescale-t0;
+    t.chunks=[]; let cur=null, acc=0, tt=0;
+    t.samples.forEach((s,i)=>{
+      if(!cur||acc>=t.timescale){ cur={first:i,count:0,start:t.off+tt/t.timescale,size:0}; t.chunks.push(cur); acc=0; }
+      cur.count++; cur.size+=s.data.length; acc+=s.dur; tt+=s.dur;
+    });
+  }
+  const movieMs=Math.round(Math.max(...tracks.map(t=>(t.off+t.total/t.timescale)*1000)));
+  const order=[]; tracks.forEach((t,ti)=>t.chunks.forEach((c,ci)=>order.push({t,ti,c,ci})));
+  order.sort((a,b)=>a.c.start-b.c.start||a.ti-b.ti);
+  let mdatSize=0; for(const o of order){ o.rel=mdatSize; mdatSize+=o.c.size; }
+  if(mdatSize>4e9) throw new Error('file too large for stco');
+  const ftyp=box('ftyp',te.encode('isom'),u32(512),te.encode('isom'),te.encode('iso2'),te.encode('avc1'),te.encode('mp41'));
+  const mk=base=>{ tracks.forEach(t=>{ t.co=new Array(t.chunks.length); }); for(const o of order) o.t.co[o.ci]=base+o.rel; return buildMoov(tracks,movieMs); };
+  const m1=mk(0), base=ftyp.length+m1.length+8, moov=mk(base);
+  const parts=[ftyp,moov,cat(u32(8+mdatSize),te.encode('mdat'))];
+  for(const o of order) for(let i=o.c.first;i<o.c.first+o.c.count;i++) parts.push(o.t.samples[i].data);
+  return {blob:new Blob(parts,{type:'video/mp4'}), durationMs:movieMs};
+}
+
+/* ---------------- Opus -> AAC (WebCodecs) ---------------- */
+function mp4aStsd(ch, sr, asc, oti=0x40){
+  const dsi=asc?cat(new Uint8Array([0x05,asc.length]),asc):zeros(0);
+  const dcd=cat(new Uint8Array([0x04,13+dsi.length,oti,0x15,0,0,0]),u32(0),u32(0),dsi);
+  const esd=cat(new Uint8Array([0x03,3+dcd.length+3,0,0,0]),dcd,new Uint8Array([0x06,0x01,0x02]));
+  const mp4a=box('mp4a',zeros(6),u16(1),zeros(8),u16(ch),u16(16),u16(0),u16(0),u32((sr<<16)>>>0),fbox('esds',0,0,esd));
+  return fbox('stsd',0,0,u32(1),mp4a);
+}
+/* MP3 (Layer III) elementary stream -> frame list, so the song's own audio can be put in the MP4 untouched */
+function parseMp3(u8){
+  let p=0;
+  if(u8.length>10 && u8[0]===0x49 && u8[1]===0x44 && u8[2]===0x33) p=10+(((u8[6]&127)<<21)|((u8[7]&127)<<14)|((u8[8]&127)<<7)|(u8[9]&127));
+  const BR1=[0,32,40,48,56,64,80,96,112,128,160,192,224,256,320,0], BR2=[0,8,16,24,32,40,48,56,64,80,96,112,128,144,160,0];
+  const SR={3:[44100,48000,32000],2:[22050,24000,16000],0:[11025,12000,8000]};
+  const frames=[]; let sr=0, ch=2, spf=1152;
+  while(p+4<=u8.length){
+    if(u8[p]!==0xFF || (u8[p+1]&0xE0)!==0xE0){ p++; continue; }
+    const ver=(u8[p+1]>>3)&3, layer=(u8[p+1]>>1)&3;
+    if(ver===1 || layer!==1){ p++; continue; }
+    const br=(ver===3?BR1:BR2)[(u8[p+2]>>4)&15]*1000, sri=(u8[p+2]>>2)&3, pad=(u8[p+2]>>1)&1;
+    if(!br || sri===3){ p++; continue; }
+    const rate=SR[ver][sri], len=(ver===3?Math.floor(144*br/rate):Math.floor(72*br/rate))+pad;
+    if(p+len>u8.length) break;
+    if(p+len+1<u8.length && !(u8[p+len]===0xFF && (u8[p+len+1]&0xE0)===0xE0)){ p++; continue; }
+    sr=rate; spf=ver===3?1152:576; ch=((u8[p+3]>>6)&3)===3?1:2;
+    frames.push(u8.subarray(p,p+len)); p+=len;
+  }
+  if(frames.length){                                   // drop the Xing/Info header frame (no audio in it)
+    const f=frames[0]; const head=String.fromCharCode(...f.subarray(0,Math.min(60,f.length)));
+    if(/Xing|Info/.test(head)) frames.shift();
+  }
+  if(frames.length<10) throw new Error('mp3 not readable');
+  return {frames,sr,ch,spf};
+}
+
+function entryType(stsd){ return String.fromCharCode(stsd[20],stsd[21],stsd[22],stsd[23]); }
+
+async function opusToAac(tr){
+  if(typeof AudioDecoder==='undefined' || typeof AudioEncoder==='undefined' || typeof EncodedAudioChunk==='undefined') throw new Error('WebCodecs audio not available');
+  const dv=new DataView(tr.stsd.buffer,tr.stsd.byteOffset,tr.stsd.byteLength);
+  const ch=Math.min(2,dv.getUint16(40)||2), sr=48000;
+  const cfg={codec:'mp4a.40.2',sampleRate:sr,numberOfChannels:ch,bitrate:128000};
+  const sup=await AudioEncoder.isConfigSupported(cfg);
+  if(!sup||!sup.supported) throw new Error('AAC encoding not supported on this device');
+  const out=[]; let asc=null, err=null;
+  const enc=new AudioEncoder({
+    output:(chunk,meta)=>{
+      const b=new Uint8Array(chunk.byteLength); chunk.copyTo(b); out.push({data:b,ts:chunk.timestamp});
+      const d=meta&&meta.decoderConfig&&meta.decoderConfig.description;
+      if(!asc&&d) asc=(d instanceof ArrayBuffer)?new Uint8Array(d.slice(0)):new Uint8Array(d.buffer.slice(d.byteOffset,d.byteOffset+d.byteLength));
+    },
+    error:e=>{ err=e; }
+  });
+  enc.configure(cfg);
+  const dec=new AudioDecoder({ output:ad=>{ try{ enc.encode(ad); } finally { ad.close(); } }, error:e=>{ err=e; } });
+  dec.configure({codec:'opus',sampleRate:sr,numberOfChannels:ch});
+  let ts=tr.firstDts;
+  for(const s of tr.samples){
+    dec.decode(new EncodedAudioChunk({type:'key',timestamp:Math.round(ts*1e6/tr.timescale),data:s.data}));
+    ts+=s.dur;
+  }
+  await dec.flush(); await enc.flush();
+  try{ dec.close(); enc.close(); }catch(_){}
+  if(err) throw err;
+  if(!out.length||!asc) throw new Error('AAC encoder produced no data');
+  return { id:tr.id, type:'soun', timescale:sr, stsd:mp4aStsd(ch,sr,asc),
+    samples:out.map(o=>({data:o.data,dur:1024,cto:0,sync:true})),
+    firstDts:Math.max(0,Math.round(out[0].ts*sr/1e6)), w:0, h:0 };
+}
+
+/* ---------------- public ---------------- */
+function avcInfo(stsd){
+  for(let i=0;i<stsd.length-8;i++){
+    if(stsd[i]===0x61&&stsd[i+1]===0x76&&stsd[i+2]===0x63&&stsd[i+3]===0x43){
+      const h=n=>n.toString(16).padStart(2,'0'); return 'avc1.'+h(stsd[i+5])+h(stsd[i+6])+h(stsd[i+7]);
+    }
+  }
+  return '';
+}
+async function fix(u8, opts={}){
+  const tracks=parse(u8);
+  const info={aac:false,mp3:false,audioCodec:null,aacError:null,mp3Error:null,videoSamples:0,videoCodec:'',fps:0};
+  const vt=tracks.find(t=>t.type==='vide');
+  if(vt){
+    info.videoSamples=vt.samples.length; info.videoCodec=avcInfo(vt.stsd);
+    const secs=vt.samples.reduce((a,s)=>a+s.dur,0)/vt.timescale; info.fps=secs>0?Math.round(vt.samples.length/secs*10)/10:0;
+  }
+  for(let i=0;i<tracks.length;i++){
+    const t=tracks[i];
+    if(t.type!=='soun') continue;
+    info.audioCodec=entryType(t.stsd);
+    if(info.audioCodec==='mp4a'){ info.aac=true; continue; }
+    if(info.audioCodec!=='Opus') continue;
+    if(opts.aac!==false){
+      try{ tracks[i]=await opusToAac(t); info.aac=true; info.audioCodec='mp4a'; continue; }
+      catch(e){ info.aacError=String(e&&e.message||e); }
+    }
+    if(opts.mp3){
+      try{
+        const m=parseMp3(opts.mp3);
+        const startSec=(vt?vt.firstDts/vt.timescale:0)+(opts.audioOffset||0);
+        tracks[i]={id:t.id,type:'soun',timescale:m.sr,stsd:mp4aStsd(m.ch,m.sr,null,0x6B),
+          samples:m.frames.map(d=>({data:d,dur:m.spf,cto:0,sync:true})),firstDts:Math.round(startSec*m.sr),w:0,h:0};
+        info.mp3=true; info.audioCodec='mp3';
+      }catch(e){ info.mp3Error=String(e&&e.message||e); }
+    }
+  }
+  const r=build(tracks);
+  return {blob:r.blob, durationMs:r.durationMs, info};
+}
+function sniff(u8){
+  if(u8.length>12 && String.fromCharCode(u8[4],u8[5],u8[6],u8[7])==='ftyp') return 'mp4';
+  if(u8.length>4 && u8[0]===0x1A && u8[1]===0x45 && u8[2]===0xDF && u8[3]===0xA3) return 'webm';
+  return 'unknown';
+}
+return { fix, sniff, _t:{ parse, build, mp4aStsd, opusToAac, parseMp3 } };
+})();
+if(typeof module!=='undefined') module.exports = MP4FIX;
+
+</script>
+<script>
+(() => {
+'use strict';
+const $ = id => document.getElementById(id);
+const stage = $('stage'), ctx = stage.getContext('2d');
+const audioEl = $('audioEl');
+const vids = [$('vidA'), $('vidB')];
+const playBtn = $('playBtn'), seekBar = $('seekBar'), timeLabel = $('timeLabel');
+const syncList = $('syncList'), exportStatus = $('exportStatus');
+
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtSize = b => b > 1048576 ? (b/1048576).toFixed(1)+' MB' : Math.max(1,Math.round(b/1024))+' KB';
+
+/* ---------- state ---------- */
+const DEFAULT_LRC = `[00:01.00] তুমি আসবে বলেই দেশটা এখনো বিক্রি হয়নি
+[00:05.50] তুমি আসবে বলেই দেয়ালে দেয়ালে এত প্রতীক্ষা
+[00:10.00] তুমি আসবে বলেই সকালের আলো ফোটে শান্তিতে
+[00:15.00] আমার সবটুকু গান তোমার জন্য লেখা`;
+
+const state = {
+  title:'তুমি আসবে বলে', artist:'', ratio:'9:16', color:'#00E5FF', fontSize:34, dim:35,
+  pos:'Center', animStyle:'Fade', fontFamily:'Hind Siliguri',
+  showHeader:true, showBox:true, showNext:true, showBars:true,
+  segLen:6, xfade:0, shuffle:true, seed:1, liveFx:true, fx:60, clipIds:[],
+  bgImage:null, hasAudio:false,
+  isPlaying:false, currentMs:0, selectedIndex:0, lyrics:[]
+};
+const blobs = { audio:null, image:null, audioName:'', imageName:'' };
+let currentId = null;
+const urls = { audio:null, image:null };
+let recStartPerf = 0, audioPlayingPerf = 0;
+let exporting = false, recorder = null, exportChunks = [], exportCancelled = false, stopping = false, wakeLock = null;
+let audioCtx = null, mediaSource = null, mediaDest = null, analyser = null, freqData = null;
+let beatSm = 0;
+
+/* ---------- helpers ---------- */
+let toastT;
+function toast(msg, ms=2600){
+  const t = $('toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastT); toastT = setTimeout(()=>t.classList.remove('show'), ms);
+}
+function modal({title, input=null, okText='ঠিক আছে', cancel=true}){
+  return new Promise(res=>{
+    const bg=$('modalBg'), inp=$('modalInput');
+    $('modalTitle').textContent = title;
+    inp.style.display = input===null ? 'none' : 'block';
+    if(input!==null) inp.value = input;
+    $('modalOk').textContent = okText;
+    $('modalCancel').style.display = cancel ? '' : 'none';
+    bg.classList.add('show');
+    if(input!==null) setTimeout(()=>inp.focus(),50);
+    const done = v => { bg.classList.remove('show'); $('modalOk').onclick=$('modalCancel').onclick=null; res(v); };
+    $('modalOk').onclick = () => done(input===null ? true : inp.value);
+    $('modalCancel').onclick = () => done(input===null ? false : null);
+  });
+}
+function fmt(ms){
+  ms = Math.max(0, Math.round(ms));
+  const s = Math.floor(ms/1000), m = Math.floor(s/60);
+  return `${String(m).padStart(2,'0')}:${String(s%60).padStart(2,'0')}.${String(Math.floor((ms%1000)/10)).padStart(2,'0')}`;
+}
+function fmtShort(ms){
+  const s = Math.max(0, Math.floor(ms/1000));
+  return `${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;
+}
+function safeName(s){ return (s||'lyric-video').replace(/[\\/:*?"<>|]+/g,'').trim().slice(0,60) || 'lyric-video'; }
+
+/* ---------- duration ---------- */
+function totalMs(){
+  if(state.hasAudio && isFinite(audioEl.duration) && audioEl.duration>0) return audioEl.duration*1000;
+  const lyricEnd = state.lyrics.length ? Math.max(...state.lyrics.map(l=>l.end)) + 1500 : 0;
+  return Math.max(lyricEnd, 10000);
+}
+
+/* ---------- lyrics ---------- */
+const TS_RE = /\[(\d{1,3}):(\d{1,2})(?:[.:](\d{1,3}))?\]/g;
+function parseInputLyrics(raw){
+  const lines = raw.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
+  const parsed = []; let autoTime = 1000, allTimed = true, anyLine = false;
+  for(const line of lines){
+    const times = [...line.matchAll(TS_RE)];
+    const text = line.replace(TS_RE,'').trim();
+    if(times.length){
+      if(!text) continue;
+      anyLine = true;
+      for(const m of times){
+        let frac = 0;
+        if(m[3]){ frac = m[3].length===1 ? +m[3]*100 : m[3].length===2 ? +m[3]*10 : +m[3].slice(0,3); }
+        parsed.push({start:(+m[1]*60 + +m[2])*1000 + frac, end:0, text});
+      }
+    } else {
+      const meta = line.match(/^\[(ti|ar):(.*)\]$/i);
+      if(meta){
+        if(meta[1].toLowerCase()==='ti'){ state.title = meta[2].trim(); $('titleInput').value = state.title; }
+        else { state.artist = meta[2].trim(); $('artistInput').value = state.artist; }
+        continue;
+      }
+      if(/^\[[a-z]+:.*\]$/i.test(line)) continue;
+      anyLine = true; allTimed = false;
+      parsed.push({start:autoTime, end:0, text:line}); autoTime += 4500;
+    }
+  }
+  if(anyLine && allTimed) parsed.sort((a,b)=>a.start-b.start);
+  fixEnds(parsed);
+  state.lyrics = parsed; state.selectedIndex = 0;
+  renderSyncList(true);
+}
+function fixEnds(arr){
+  for(let i=0;i<arr.length;i++){
+    const nx = arr[i+1];
+    arr[i].end = (nx && nx.start > arr[i].start) ? Math.min(arr[i].start+5000, nx.start) : arr[i].start+5000;
+    if(arr[i].end <= arr[i].start) arr[i].end = arr[i].start + 700;
+  }
+}
+function lyricsToLrc(){ return state.lyrics.map(l=>`[${fmt(l.start)}] ${l.text}`).join('\n'); }
+function syncTextarea(){ $('lyricsText').value = lyricsToLrc(); scheduleDraft(); }
+function activeIndex(t=state.currentMs){ return state.lyrics.findIndex(l=>t>=l.start && t<l.end); }
+
+let lastRenderedActive = -2;
+function renderSyncList(keepScroll){
+  const prevScroll = syncList.scrollTop;
+  const active = activeIndex();
+  lastRenderedActive = active;
+  syncList.innerHTML = state.lyrics.map((line,idx)=>`
+    <div class="sync-item${idx===state.selectedIndex?' selected':''}${idx===active?' playing':''}" data-idx="${idx}">
+      <div class="sync-top">
+        <span class="sync-time">#${idx+1} • ${fmt(line.start)} → ${fmt(line.end)}</span>
+        <div class="row" style="gap:4px">
+          <button class="mini-btn" data-act="minus">−0.2</button>
+          <button class="mini-btn" data-act="plus">+0.2</button>
+          <button class="mini-btn" data-act="edit">✎</button>
+          <button class="mini-btn red" data-act="del">✕</button>
+          <button class="mini-btn accent" data-act="mark">📍</button>
+        </div>
+      </div>
+      <div class="sync-text">${esc(line.text)}</div>
+    </div>`).join('') || '<div class="note">কোনো লিরিক নেই। "লিরিক" ট্যাবে লিখুন বা পেস্ট করুন।</div>';
+  if(keepScroll) syncList.scrollTop = prevScroll;
+  else scrollToActive();
+  const sel = state.lyrics[state.selectedIndex];
+  $('nextLineHint').textContent = sel ? `সিঙ্ক হবে → #${state.selectedIndex+1}  ${sel.text}` : 'কোনো লিরিক নেই';
+}
+function scrollToActive(){
+  const el = syncList.querySelector('.playing') || syncList.querySelector('.selected');
+  if(el) syncList.scrollTop = el.offsetTop - syncList.clientHeight/2 + el.clientHeight/2;
+}
+syncList.addEventListener('click', async e=>{
+  const item = e.target.closest('.sync-item'); if(!item) return;
+  const idx = +item.dataset.idx, line = state.lyrics[idx]; if(!line) return;
+  const act = e.target.dataset.act;
+  if(act==='minus' || act==='plus'){
+    const d = act==='minus' ? -200 : 200;
+    line.start = Math.max(0, line.start + d); line.end = Math.max(line.start+500, line.end + d);
+    seekTo(line.start); renderSyncList(true); syncTextarea(); return;
+  }
+  if(act==='mark'){ markLineAt(idx, state.currentMs); return; }
+  if(act==='edit'){
+    const v = await modal({title:`লাইন #${idx+1} সংশোধন করুন`, input:line.text});
+    if(v!==null && v.trim()){ line.text = v.replace(/\s*\n\s*/g,' ').trim(); renderSyncList(true); syncTextarea(); }
+    return;
+  }
+  if(act==='del'){
+    state.lyrics.splice(idx,1);
+    state.selectedIndex = Math.min(state.selectedIndex, Math.max(0,state.lyrics.length-1));
+    renderSyncList(true); syncTextarea(); toast('লাইন মুছে ফেলা হয়েছে'); return;
+  }
+  state.selectedIndex = idx; seekTo(line.start); renderSyncList(true);
+});
+function markLineAt(idx, nowMs){
+  if(idx<0 || idx>=state.lyrics.length) return;
+  const prev = state.lyrics[idx-1], cur = state.lyrics[idx], next = state.lyrics[idx+1];
+  nowMs = Math.round(nowMs);
+  if(prev && nowMs > prev.start + 300 && prev.end > nowMs) prev.end = nowMs;
+  cur.start = nowMs;
+  cur.end = (next && next.start > nowMs + 500) ? Math.min(nowMs+5000, next.start) : nowMs + 5000;
+  state.selectedIndex = Math.min(idx+1, state.lyrics.length-1);
+  renderSyncList(); syncTextarea();
+}
+function shiftAll(ms){
+  state.lyrics.forEach(l=>{ l.start = Math.max(0,l.start+ms); l.end = Math.max(l.start+500,l.end+ms); });
+  renderSyncList(true); syncTextarea();
+}
+
+/* =====================================================================
+   BACKGROUND CLIP ENGINE
+   - playlist: selected clips. Segment i = i-th "cut". Fully deterministic from time,
+     so seeking, preview and export always agree.
+   - two <video> elements alternate (segment parity) so the next clip is preloaded
+     and can cross-fade.
+   ===================================================================== */
+let playlist = [];            // [{id,name,dur,url}]
+const plCache = new Map();    // id -> record (with objectURL)
+let plToken = 0, hasBgFrame = false;
+let permKey = '', permCache = [];
+
+function mulberry(a){ return function(){ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+function perm(cycle){
+  const n = playlist.length;
+  const key = playlist.map(c=>c.id).join(',')+'|'+state.shuffle+'|'+state.seed;
+  if(key!==permKey){ permKey = key; permCache = []; }
+  while(permCache.length <= cycle){
+    const c = permCache.length; const p = [...Array(n).keys()];
+    if(state.shuffle){
+      const rnd = mulberry(state.seed*1000003 + c*7919 + 17);
+      for(let i=n-1;i>0;i--){ const j = Math.floor(rnd()*(i+1)); [p[i],p[j]] = [p[j],p[i]]; }
+      if(c>0 && n>1 && p[0]===permCache[c-1][n-1]){ [p[0],p[1]] = [p[1],p[0]]; }
+    }
+    permCache.push(p);
+  }
+  return permCache[cycle];
+}
+const segMs = () => Math.max(1000, state.segLen*1000);
+const xfMs  = () => Math.min(state.xfade, segMs()*0.5);
+
+function segInfo(seg){
+  const n = playlist.length;
+  const cycle = Math.floor(seg/n), pos = seg % n;
+  const clip = playlist[perm(cycle)[pos]];
+  const span = state.segLen + xfMs()/1000 + 0.2;
+  const room = clip.dur - span;
+  const start = room > 0.3 ? (((cycle*0.618034) % 1) * room) : 0;   // different part of the clip each time it comes round
+  return {clip, start};
+}
+function segPos(seg, info, t){
+  const local = (t - (seg*segMs() - xfMs()))/1000;
+  let p = info.start + Math.max(0, local);
+  if(info.clip.dur > 0) p = p % info.clip.dur;
+  return p;
+}
+function layersAt(t){
+  const sm = segMs(), xf = xfMs();
+  const k = Math.max(0, Math.floor(t/sm));
+  const out = [{seg:k, alpha:1}];
+  const fadeStart = (k+1)*sm - xf;
+  if(xf>0 && t>=fadeStart) out.push({seg:k+1, alpha:Math.min(1,(t-fadeStart)/xf)});
+  for(const L of out){ L.el = vids[L.seg&1]; L.local = (t - (L.seg*sm - xf))/1000; }
+  return out;
+}
+function setTime(el, pos){ el._wantPos = pos; try{ el.currentTime = pos; }catch(_){} }
+function assign(el, clip){
+  if(el._url !== clip.url){
+    el._url = clip.url; el._clipId = clip.id; el._seg = -999;
+    el.src = clip.url;
+  }
+}
+function syncVideos(force){
+  if(!playlist.length){ vids.forEach(v=>{ if(!v.paused) v.pause(); }); return; }
+  const t = state.currentMs, sm = segMs(), xf = xfMs();
+  const k = Math.max(0, Math.floor(t/sm));
+  const needed = [k];
+  const lead = Math.min(2500, sm*0.5);
+  if(t >= (k+1)*sm - xf - lead) needed.push(k+1);
+  const used = new Set();
+  const nowT = performance.now();
+  for(const seg of needed){
+    const el = vids[seg&1]; used.add(el);
+    const info = segInfo(seg);
+    assign(el, info.clip);
+    const pos = segPos(seg, info, t);
+    const active = t >= seg*sm - xf;
+    if(active && state.isPlaying){
+      if(el.paused) el.play().catch(()=>{});
+      if(force || el._seg!==seg){ setTime(el,pos); }
+      else if(el.readyState>=2 && !el.seeking && nowT-(el._fix||0)>700){
+        const cur = el.currentTime, d = Math.abs(cur-pos), dur = info.clip.dur;
+        const dd = dur>0 ? Math.min(d, dur-d) : d;
+        if(dd > 0.4){ el._fix = nowT; setTime(el,pos); }
+      }
+    } else {
+      if(!el.paused) el.pause();
+      if(force || el._seg!==seg){ setTime(el,pos); }
+    }
+    el._seg = seg;
+  }
+  vids.forEach(v=>{ if(!used.has(v) && !v.paused) v.pause(); });
+}
+vids.forEach(v=>{
+  v.muted = true; v.loop = true; v.playsInline = true;
+  v.addEventListener('loadedmetadata', ()=>{ if(v._wantPos!=null){ try{ v.currentTime = v._wantPos; }catch(_){} } });
+});
+
+async function rebuildPlaylist(){
+  const tok = ++plToken;
+  const ids = [...state.clipIds];
+  const next = [];
+  for(const id of ids){
+    let rec = plCache.get(id);
+    if(!rec){
+      let meta=null, blob=null;
+      if(id<0){ const m = memClips.get(id); if(m){ meta=m.meta; blob=m.blob; } }
+      else { try{ [meta,blob] = await Promise.all([dbGet('clips',id), dbGet('cblobs',id)]); }catch(_){} }
+      if(tok!==plToken) return;
+      if(!meta || !blob) continue;
+      rec = {id, name:meta.name, dur:meta.dur||10, url:URL.createObjectURL(blob)};
+      plCache.set(id, rec);
+    }
+    next.push(rec);
+  }
+  if(tok!==plToken) return;
+  for(const [id,rec] of [...plCache]){ if(!next.includes(rec)){ URL.revokeObjectURL(rec.url); plCache.delete(id); } }
+  playlist = next;
+  state.clipIds = next.map(r=>r.id);
+  permKey = ''; if(!playlist.length) hasBgFrame = false;
+  vids.forEach(v=>{ v._seg = -999; });
+  syncVideos(true);
+  renderClipLibrary(); updateClipInfo(); scheduleDraft();
+}
+function updateClipInfo(){
+  const n = playlist.length, el = $('clipInfo');
+  if(!n){ el.innerHTML = '<span>কোনো ক্লিপ বাছা হয়নি। ওপরে ক্লিপ যোগ করুন বা ট্যাপ করে বাছুন।</span>'; return; }
+  const cuts = Math.max(1, Math.ceil(totalMs()/segMs()));
+  el.innerHTML = `<span class="tag">${n} টি ক্লিপ বাছা</span><span class="tag">প্রতি কাট ${state.segLen} সে.</span><span class="tag">গানে প্রায় ${cuts} বার বদলাবে</span>` + (n<3 ? '<span>— বেশি ক্লিপ দিলে আরও জমবে</span>' : '');
+}
+
+/* ---------- audio graph (analyser for beat + export) ---------- */
+function initAudioGraph(){
+  if(audioCtx) return true;
+  try{
+    const AC = window.AudioContext || window.webkitAudioContext;
+    const c = new AC();
+    const src = c.createMediaElementSource(audioEl);
+    const an = c.createAnalyser(); an.fftSize = 256; an.smoothingTimeConstant = 0.55;
+    const dest = c.createMediaStreamDestination();
+    src.connect(an); an.connect(c.destination); src.connect(dest);
+    audioCtx = c; mediaSource = src; analyser = an; mediaDest = dest;
+    freqData = new Uint8Array(an.frequencyBinCount);
+    return true;
+  }catch(err){ console.warn('audio graph failed', err); return false; }
+}
+function updateBeat(){
+  if(analyser && freqData && state.isPlaying){
+    analyser.getByteFrequencyData(freqData);
+    let s = 0; for(let i=1;i<=4;i++) s += freqData[i];
+    const bass = s/4/255;
+    const hit = Math.max(0, (bass-0.55)*2.4);
+    beatSm = Math.max(Math.min(1,hit), beatSm*0.88);
+  } else beatSm *= 0.9;
+}
+
+/* ---------- playback / sync ---------- */
+function seekTo(ms){
+  state.currentMs = Math.max(0, Math.min(totalMs(), ms));
+  if(state.hasAudio) { try{ audioEl.currentTime = state.currentMs/1000; }catch(_){} }
+  syncVideos(true);
+  updateTransportUI();
+}
+function updateTransportUI(){
+  const total = totalMs();
+  seekBar.value = Math.round(Math.min(1,state.currentMs/total)*1000);
+  timeLabel.textContent = `${fmtShort(state.currentMs)} / ${fmtShort(total)}`;
+}
+async function startPlayback(){
+  state.isPlaying = true; playBtn.textContent = '⏸';
+  if(state.hasAudio){
+    initAudioGraph();
+    if(audioCtx && audioCtx.state==='suspended') { try{ await audioCtx.resume(); }catch(_){} }
+    audioEl.play().catch(()=>{});
+  }
+  syncVideos(true);
+}
+function pausePlayback(){
+  state.isPlaying = false; playBtn.textContent = '▶';
+  audioEl.pause(); vids.forEach(v=>v.pause());
+}
+function finishPlayback(){
+  if(!state.isPlaying) return;
+  pausePlayback();
+  if(exporting) stopRecording(); else seekTo(0);
+}
+playBtn.addEventListener('click', ()=>{
+  if(exporting) return;
+  state.isPlaying ? pausePlayback() : startPlayback();
+});
+audioEl.addEventListener('ended', ()=>{ if(state.isPlaying) finishPlayback(); });
+audioEl.addEventListener('playing', ()=>{ if(exporting && !audioPlayingPerf) audioPlayingPerf = performance.now(); });
+audioEl.addEventListener('loadedmetadata', ()=>{ updateTransportUI(); updateClipInfo(); });
+seekBar.addEventListener('input', ()=>{ if(!exporting) seekTo(seekBar.value/1000*totalMs()); });
+$('markSyncBtn').addEventListener('click', ()=>markLineAt(state.selectedIndex, state.currentMs));
+$('floatSyncBtn').addEventListener('click', ()=>{ try{ navigator.vibrate && navigator.vibrate(25); }catch(_){} markLineAt(state.selectedIndex, state.currentMs); });
+$('nudgeBackBtn').addEventListener('click', ()=>seekTo(state.currentMs-2000));
+$('nudgeFwdBtn').addEventListener('click', ()=>seekTo(state.currentMs+2000));
+$('shiftAllBack').addEventListener('click', ()=>shiftAll(-500));
+$('shiftAllFwd').addEventListener('click', ()=>shiftAll(500));
+
+/* ---------- drawing ---------- */
+function roundRect(c,x,y,w,h,r){
+  c.beginPath(); c.moveTo(x+r,y); c.arcTo(x+w,y,x+w,y+h,r); c.arcTo(x+w,y+h,x,y+h,r); c.arcTo(x,y+h,x,y,r); c.arcTo(x,y,x+w,y,r); c.closePath();
+}
+const seg_ = (typeof Intl!=='undefined' && Intl.Segmenter) ? new Intl.Segmenter('bn',{granularity:'grapheme'}) : null;
+const graphemes = s => seg_ ? Array.from(seg_.segment(s), x=>x.segment) : Array.from(s);
+function fitText(c, text, maxW){
+  if(c.measureText(text).width <= maxW) return text;
+  const g = graphemes(text);
+  while(g.length>1 && c.measureText(g.join('')+'…').width > maxW) g.pop();
+  return g.join('')+'…';
