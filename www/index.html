@@ -998,3 +998,699 @@ function fitText(c, text, maxW){
   const g = graphemes(text);
   while(g.length>1 && c.measureText(g.join('')+'…').width > maxW) g.pop();
   return g.join('')+'…';
+}
+function wrapText(c, text, maxW){
+  const words = text.split(/\s+/); const lines = []; let cur = '';
+  for(const w of words){
+    const test = cur ? cur+' '+w : w;
+    if(c.measureText(test).width > maxW && cur){ lines.push(cur); cur = w; } else cur = test;
+  }
+  if(cur) lines.push(cur);
+  return lines.length ? lines : [text];
+}
+const FF = () => `"${state.fontFamily}","Hind Siliguri","Noto Sans Bengali",sans-serif`;
+
+/* background layer is composed on its own canvas so a frame can be held while a clip loads */
+const bgc = document.createElement('canvas'), bgx = bgc.getContext('2d');
+let vig = null, vigKey = '';
+function drawCoverTo(c, src, sw, sh, w, h, z=1, ox=0, oy=0){
+  const sr = sw/sh, cr = w/h; let dw=w, dh=h;
+  if(sr>cr){ dw = h*sr; } else { dh = w/sr; }
+  dw *= z; dh *= z;
+  c.drawImage(src, (w-dw)/2+ox, (h-dh)/2+oy, dw, dh);
+}
+function drawVideoLayer(L, w, h){
+  const el = L.el; let z = 1, ox = 0, oy = 0;
+  if(state.liveFx && state.fx>0){
+    const s = state.fx/100, tt = state.currentMs/1000;
+    const total = state.segLen + xfMs()/1000;
+    const prog = Math.min(1, Math.max(0, L.local/total));
+    const dir = (L.seg%2===0) ? 1 : -1;
+    z = 1 + 0.05*s + 0.08*s*(dir>0 ? prog : 1-prog) + 0.045*s*beatSm;
+    ox = (Math.sin(tt*2.3+L.seg)+Math.sin(tt*5.1))*0.0032*w*s;
+    oy = (Math.cos(tt*2.9+L.seg*2)+Math.sin(tt*4.3))*0.0032*h*s;
+  }
+  drawCoverTo(bgx, el, el.videoWidth, el.videoHeight, w, h, z, ox, oy);
+}
+function drawLiveOverlay(w, h, t){
+  const s = state.fx/100;
+  if(vigKey !== w+'x'+h){
+    vig = document.createElement('canvas'); vig.width = w; vig.height = h;
+    const g = vig.getContext('2d');
+    const r = g.createRadialGradient(w/2,h/2,Math.min(w,h)*0.28,w/2,h/2,Math.hypot(w,h)*0.55);
+    r.addColorStop(0,'rgba(0,0,0,0)'); r.addColorStop(1,'rgba(0,0,0,0.75)');
+    g.fillStyle = r; g.fillRect(0,0,w,h); vigKey = w+'x'+h;
+  }
+  bgx.globalAlpha = 0.45 + 0.55*s; bgx.drawImage(vig,0,0); bgx.globalAlpha = 1;
+  if(beatSm > 0.05){                       // stage-light pulse on the beat, in the neon colour
+    bgx.globalAlpha = Math.min(0.3, 0.22*beatSm*s);
+    bgx.fillStyle = state.color; bgx.fillRect(0,0,w,h); bgx.globalAlpha = 1;
+  }
+  if(state.isPlaying && xfMs()===0 && t>200){   // camera-cut flash
+    const sm = segMs(), since = t - Math.floor(t/sm)*sm;
+    if(since < 150){ bgx.fillStyle = `rgba(255,255,255,${(0.2*s*(1-since/150)).toFixed(3)})`; bgx.fillRect(0,0,w,h); }
+  }
+}
+function drawBg(w, h){
+  if(bgc.width!==w || bgc.height!==h){ bgc.width = w; bgc.height = h; hasBgFrame = false; }
+  const t = state.currentMs; let painted = false;
+  if(playlist.length){
+    const layers = layersAt(t), base = layers[0];
+    if(base.el.readyState>=2 && base.el.videoWidth>0){
+      bgx.globalAlpha = 1; bgx.fillStyle = '#000'; bgx.fillRect(0,0,w,h);
+      for(const L of layers){
+        if(L.el.readyState<2 || !L.el.videoWidth) continue;
+        bgx.globalAlpha = L.alpha; drawVideoLayer(L,w,h);
+      }
+      bgx.globalAlpha = 1;
+      bgx.fillStyle = `rgba(8,11,18,${(state.dim/100).toFixed(2)})`; bgx.fillRect(0,0,w,h);
+      if(state.liveFx && state.fx>0) drawLiveOverlay(w,h,t);
+      painted = true; hasBgFrame = true;
+    } else if(hasBgFrame) painted = true;          // hold last frame while the next clip loads
+  }
+  if(!painted){
+    if(state.bgImage){
+      drawCoverTo(bgx, state.bgImage, state.bgImage.width, state.bgImage.height, w, h);
+      bgx.fillStyle = `rgba(8,11,18,${Math.max(state.dim/100,0.35).toFixed(2)})`; bgx.fillRect(0,0,w,h);
+    } else {
+      const g = bgx.createRadialGradient(w*.5,h*.45,20,w*.5,h*.45,Math.max(w,h)*.75);
+      g.addColorStop(0,'#1D2948'); g.addColorStop(1,'#080B12');
+      bgx.fillStyle = g; bgx.fillRect(0,0,w,h);
+    }
+  }
+  ctx.drawImage(bgc,0,0);
+}
+
+function drawStage(){
+  const w = stage.width, h = stage.height, u = Math.min(w,h)/540;
+  drawBg(w,h);
+
+  const pad = w*0.07;
+  if(state.showHeader){
+    ctx.textAlign = 'left'; ctx.shadowBlur = 0;
+    ctx.font = `700 ${Math.round(22*u)}px ${FF()}`; ctx.fillStyle = '#fff';
+    ctx.fillText(fitText(ctx,state.title,w-pad*2), pad, h*0.07);
+    if(state.artist){
+      ctx.font = `500 ${Math.round(14*u)}px ${FF()}`; ctx.fillStyle = '#A9B6CB';
+      ctx.fillText(fitText(ctx,state.artist,w-pad*2), pad, h*0.07 + 24*u);
+    }
+  }
+
+  const idx = activeIndex(), active = idx>=0 ? state.lyrics[idx] : null;
+  const next = state.lyrics.find(l=>l.start > state.currentMs);
+  const fontPx = Math.round(state.fontSize*u);
+  ctx.font = `700 ${fontPx}px ${FF()}`; ctx.textAlign = 'center';
+  const maxTextW = w - pad*2 - 36*u;
+  const rawText = active ? active.text : '•••';
+  const elapsed = active ? Math.max(0, state.currentMs-active.start) : 0;
+  const lineDur = active ? Math.max(800, active.end-active.start) : 1000;
+  const enterT = Math.min(1, elapsed/420), easedT = 1-Math.pow(1-enterT,2);
+
+  let mainText = rawText;
+  if(active && state.animStyle==='Typewriter'){
+    const win = Math.max(450, Math.min(lineDur*0.65, 1300));
+    const frac = Math.max(0.05, Math.min(1, elapsed/win));
+    const g = graphemes(rawText);
+    mainText = g.slice(0, Math.max(1, Math.min(g.length, Math.round(g.length*frac)))).join('');
+  }
+  const full = wrapText(ctx, rawText, maxTextW);
+  const shown = (state.animStyle==='Typewriter' && active) ? wrapText(ctx, mainText, maxTextW) : full;
+  const lineH = fontPx*1.34, totalH = full.length*lineH;
+
+  let cy = h*0.48;
+  if(state.pos==='Top') cy = h*0.27;
+  if(state.pos==='Bottom') cy = h*0.71;
+  if(active && state.animStyle==='Slide') cy += (1-easedT)*32*u;
+
+  let alpha = active ? easedT : 0.8, scale = 1;
+  if(active && state.animStyle==='Typewriter') alpha = 1;
+  if(active && state.animStyle==='Bounce') scale = enterT<0.65 ? 0.72+(enterT/0.65)*0.36 : 1.08-((enterT-0.65)/0.35)*0.08;
+  else if(active && state.animStyle==='Zoom') scale = 1.24-0.24*easedT;
+
+  if(active && state.showBox){
+    const bw = Math.min(maxTextW+36*u, Math.max(...full.map(l=>ctx.measureText(l).width)) + 44*u);
+    const bh = totalH + 26*u;
+    ctx.fillStyle = 'rgba(8,12,22,0.72)'; ctx.strokeStyle = state.color; ctx.lineWidth = 2*u;
+    roundRect(ctx,(w-bw)/2, cy-totalH/2-13*u, bw, bh, 16*u); ctx.fill(); ctx.stroke();
+  }
+  ctx.save();
+  ctx.globalAlpha = Math.max(0.1, Math.min(1, alpha));
+  if(scale!==1){ ctx.translate(w/2,cy); ctx.scale(scale,scale); ctx.translate(-w/2,-cy); }
+  ctx.fillStyle = state.color; ctx.shadowColor = state.color; ctx.shadowBlur = 16*u;
+  shown.forEach((ln,i)=> ctx.fillText(ln, w/2, cy - totalH/2 + lineH*(i+0.78)));
+  ctx.restore();
+
+  if(state.showNext && next && active){
+    ctx.font = `500 ${Math.round(fontPx*0.56)}px ${FF()}`; ctx.fillStyle = 'rgba(203,213,225,0.7)'; ctx.textAlign = 'center';
+    ctx.fillText(fitText(ctx,next.text,w-pad*2), w/2, cy + totalH/2 + 40*u);
+  }
+  if(state.showBars){
+    const bars=14, bw=5*u, gap=7*u, startX=(w-(bars*(bw+gap)-gap))/2, baseY=h-54*u;
+    ctx.fillStyle = state.color;
+    for(let i=0;i<bars;i++){
+      const amp = state.isPlaying ? (Math.sin(state.currentMs/130+i*0.65)*0.5+0.5) : 0.15;
+      const bh = 8*u + amp*26*u;
+      roundRect(ctx, startX+i*(bw+gap), baseY-bh, bw, bh, 3*u); ctx.fill();
+    }
+    const pct = Math.min(1, state.currentMs/totalMs());
+    ctx.fillStyle = 'rgba(255,255,255,0.18)'; roundRect(ctx,pad,h-26*u,w-pad*2,6*u,3*u); ctx.fill();
+    ctx.fillStyle = state.color; roundRect(ctx,pad,h-26*u,Math.max(6*u,(w-pad*2)*pct),6*u,3*u); ctx.fill();
+  }
+}
+
+let lastTick = performance.now();
+function tick(now){
+  const dt = Math.min(200, now-lastTick); lastTick = now;
+  if(state.isPlaying){
+    if(state.hasAudio && !audioEl.paused && !audioEl.ended) state.currentMs = audioEl.currentTime*1000;
+    else state.currentMs += dt;
+    updateBeat();
+    syncVideos(false);
+    updateTransportUI();
+    if(state.currentMs >= totalMs()-30) finishPlayback();
+    const ai = activeIndex();
+    if(ai !== lastRenderedActive){ renderSyncList(); }
+    if(exporting) $('expProgress').style.width = Math.min(100, state.currentMs/totalMs()*100)+'%';
+  } else beatSm *= 0.9;
+  drawStage();
+  requestAnimationFrame(tick);
+}
+
+/* ---------- fonts ---------- */
+async function ensureFont(){
+  try{
+    await Promise.all([
+      document.fonts.load(`700 40px "${state.fontFamily}"`, 'অআকখগ তুমি আসবে ABC'),
+      document.fonts.load(`700 40px "Hind Siliguri"`, 'অআকখগ তুমি')
+    ]);
+  }catch(_){}
+}
+
+/* ---------- settings / UI sync ---------- */
+const KEYMAP = {ratio:'ratio', color:'color', pos:'pos', anim:'animStyle', font:'fontFamily', xfade:'xfade'};
+function setRatio(r){
+  state.ratio = r; $('ratioBadge').textContent = r;
+  if(r==='9:16'){ stage.width=540; stage.height=960; }
+  else if(r==='1:1'){ stage.width=720; stage.height=720; }
+  else { stage.width=960; stage.height=540; }
+}
+function refreshUI(){
+  document.querySelectorAll('[data-k]').forEach(b=>b.classList.toggle('active', String(state[KEYMAP[b.dataset.k]])===b.dataset.v));
+  $('fontSizeSlider').value = state.fontSize; $('fontSizeVal').textContent = state.fontSize;
+  $('dimSlider').value = state.dim; $('dimVal').textContent = state.dim;
+  $('segSlider').value = state.segLen; $('segVal').textContent = state.segLen;
+  $('fxSlider').value = state.fx; $('fxVal').textContent = state.fx;
+  $('shuffleCheck').checked = state.shuffle; $('liveFxCheck').checked = state.liveFx;
+  $('titleInput').value = state.title; $('artistInput').value = state.artist;
+  $('showHeaderCheck').checked = state.showHeader; $('showBoxCheck').checked = state.showBox;
+  $('showNextCheck').checked = state.showNext; $('showBarsCheck').checked = state.showBars;
+  $('audioName').textContent = blobs.audioName ? `🎵 ${blobs.audioName}` : 'কোনো গান নেই';
+  $('projLabel').textContent = currentId ? `📁 ${state.title || 'প্রজেক্ট'} (সেভড)` : 'নতুন প্রজেক্ট (সেভ করা হয়নি)';
+}
+document.querySelectorAll('.panel').forEach(p=>p.addEventListener('click', e=>{
+  const pre = e.target.closest('[data-preset]');
+  if(pre){
+    if(pre.dataset.preset==='concert'){ state.segLen=5; state.xfade=0; state.shuffle=true; state.liveFx=true; state.fx=70; }
+    else { state.segLen=10; state.xfade=1000; state.shuffle=true; state.liveFx=true; state.fx=30; }
+    refreshUI(); syncVideos(true); updateClipInfo(); scheduleDraft(); toast('প্রিসেট প্রয়োগ হয়েছে ✔'); return;
+  }
+  const b = e.target.closest('[data-k]'); if(!b) return;
+  const k = KEYMAP[b.dataset.k], v = b.dataset.v;
+  if(b.dataset.k==='ratio') setRatio(v);
+  else if(b.dataset.k==='xfade'){ state.xfade = +v; syncVideos(true); }
+  else state[k] = v;
+  if(b.dataset.k==='font') ensureFont();
+  refreshUI(); scheduleDraft();
+}));
+document.querySelectorAll('.tab').forEach(btn=>btn.addEventListener('click', ()=>{
+  document.querySelectorAll('.tab').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  btn.classList.add('active'); $('tab-'+btn.dataset.tab).classList.add('active');
+  if(btn.dataset.tab==='lib') refreshLibrary();
+  if(btn.dataset.tab==='media') renderClipLibrary();
+  if(btn.dataset.tab==='sync') scrollToActive();
+}));
+$('fontSizeSlider').addEventListener('input', e=>{ state.fontSize=+e.target.value; $('fontSizeVal').textContent=state.fontSize; scheduleDraft(); });
+$('dimSlider').addEventListener('input', e=>{ state.dim=+e.target.value; $('dimVal').textContent=state.dim; scheduleDraft(); });
+$('segSlider').addEventListener('input', e=>{ state.segLen=+e.target.value; $('segVal').textContent=state.segLen; syncVideos(true); updateClipInfo(); scheduleDraft(); });
+$('fxSlider').addEventListener('input', e=>{ state.fx=+e.target.value; $('fxVal').textContent=state.fx; scheduleDraft(); });
+$('shuffleCheck').addEventListener('change', e=>{ state.shuffle=e.target.checked; syncVideos(true); scheduleDraft(); });
+$('liveFxCheck').addEventListener('change', e=>{ state.liveFx=e.target.checked; scheduleDraft(); });
+$('reshuffleBtn').addEventListener('click', ()=>{ state.seed++; state.shuffle=true; $('shuffleCheck').checked=true; syncVideos(true); scheduleDraft(); toast('নতুন ক্রমে সাজানো হয়েছে 🔀'); });
+$('titleInput').addEventListener('input', e=>{ state.title=e.target.value; scheduleDraft(); });
+$('artistInput').addEventListener('input', e=>{ state.artist=e.target.value; scheduleDraft(); });
+[['showHeaderCheck','showHeader'],['showBoxCheck','showBox'],['showNextCheck','showNext'],['showBarsCheck','showBars']]
+  .forEach(([id,k])=>$(id).addEventListener('change', e=>{ state[k]=e.target.checked; scheduleDraft(); }));
+
+/* ---------- draft (settings + lyrics + clip choice survive refresh) ---------- */
+let draftT;
+function scheduleDraft(){
+  clearTimeout(draftT);
+  draftT = setTimeout(()=>{ try{ localStorage.setItem('lsp_draft2', JSON.stringify({s:settingsObj(), lyrics:state.lyrics})); }catch(_){} }, 600);
+}
+function settingsObj(){
+  return {title:state.title, artist:state.artist, ratio:state.ratio, color:state.color, fontSize:state.fontSize, dim:state.dim,
+    pos:state.pos, animStyle:state.animStyle, fontFamily:state.fontFamily, showHeader:state.showHeader, showBox:state.showBox,
+    showNext:state.showNext, showBars:state.showBars, segLen:state.segLen, xfade:state.xfade, shuffle:state.shuffle,
+    seed:state.seed, liveFx:state.liveFx, fx:state.fx, clipIds:state.clipIds.filter(id=>id>0)};
+}
+function applySettings(s){
+  if(!s) return;
+  Object.keys(settingsObj()).forEach(k=>{ if(s[k]!==undefined) state[k]=s[k]; });
+  state.clipIds = Array.isArray(s.clipIds) ? [...s.clipIds] : [];
+  setRatio(state.ratio); ensureFont(); refreshUI();
+}
+
+/* ---------- audio / image loading ---------- */
+function revoke(k){ if(urls[k]){ URL.revokeObjectURL(urls[k]); urls[k]=null; } }
+function setAudio(file, name){
+  revoke('audio');
+  if(!file){ audioEl.pause(); audioEl.removeAttribute('src'); audioEl.load(); state.hasAudio=false; blobs.audio=null; blobs.audioName=''; refreshUI(); updateTransportUI(); return; }
+  urls.audio = URL.createObjectURL(file); audioEl.src = urls.audio;
+  state.hasAudio = true; blobs.audio = file; blobs.audioName = name || file.name || 'audio'; refreshUI();
+}
+function setImage(file, name){
+  revoke('image');
+  if(!file){ state.bgImage=null; blobs.image=null; blobs.imageName=''; return; }
+  urls.image = URL.createObjectURL(file);
+  const img = new Image(); img.onload = ()=>{ state.bgImage = img; }; img.src = urls.image;
+  blobs.image = file; blobs.imageName = name || file.name || 'image';
+}
+$('audioInput').addEventListener('change', e=>{ const f=e.target.files?.[0]; if(f){ setAudio(f); toast('গান যুক্ত হয়েছে ✔'); } });
+$('bgInput').addEventListener('change', e=>{ const f=e.target.files?.[0]; if(f){ setImage(f); toast('ছবি যুক্ত হয়েছে ✔'); } });
+$('clearAudioBtn').addEventListener('click', ()=>{ setAudio(null); $('audioInput').value=''; });
+$('clearImageBtn').addEventListener('click', ()=>{ setImage(null); $('bgInput').value=''; });
+
+/* ---------- lyrics tab ---------- */
+$('parseLyricsBtn').addEventListener('click', ()=>{
+  parseInputLyrics($('lyricsText').value); syncTextarea();
+  document.querySelector('[data-tab="sync"]').click(); toast('লিরিক আপডেট হয়েছে ✔');
+});
+$('evenBtn').addEventListener('click', ()=>{
+  parseInputLyrics($('lyricsText').value);
+  const n = state.lyrics.length; if(!n) return toast('আগে লিরিক লিখুন');
+  const span = Math.max(n*1500, totalMs()-3000), step = span/n;
+  state.lyrics.forEach((l,i)=>{ l.start = Math.round(1000+i*step); l.end = Math.round(1000+(i+1)*step); });
+  renderSyncList(); syncTextarea(); toast('সমান ভাগে সাজানো হয়েছে — এবার সিঙ্ক ট্যাবে ঠিক করুন');
+});
+$('lrcFile').addEventListener('change', e=>{
+  const f = e.target.files?.[0]; if(!f) return;
+  const r = new FileReader(); r.onload = ()=>{ $('lyricsText').value = String(r.result); parseInputLyrics($('lyricsText').value); syncTextarea(); toast('LRC লোড হয়েছে ✔'); };
+  r.readAsText(f,'utf-8');
+});
+$('downloadLrcBtn').addEventListener('click', ()=>{
+  const body = `[ti:${state.title}]\n[ar:${state.artist}]\n\n${lyricsToLrc()}`;
+  downloadBlob(new Blob([body],{type:'text/plain;charset=utf-8'}), `${safeName(state.title)}.lrc`);
+  toast('ডাউনলোড শুরু হয়েছে');
+});
+
+/* ---------- file delivery ---------- */
+/* Android APK: the WebView ignores <a download>, so files go through the native AndroidSave bridge */
+async function saveViaAndroid(blob, name){
+  const mime = ((blob.type||'').split(';')[0]) || 'application/octet-stream';
+  let id = '';
+  try{ id = AndroidSave.begin(name, mime); }catch(_){}
+  if(!id){ toast('সেভ শুরু করা গেল না'); return false; }
+  const CH = 3*262144;                       // multiple of 3 so every base64 chunk decodes on its own
+  for(let pos=0; pos<blob.size; pos+=CH){
+    const buf = new Uint8Array(await blob.slice(pos,pos+CH).arrayBuffer());
+    let bin = ''; for(let i=0;i<buf.length;i+=0x8000) bin += String.fromCharCode.apply(null, buf.subarray(i,i+0x8000));
+    let ok = false; try{ ok = AndroidSave.chunk(id, btoa(bin)); }catch(_){}
+    if(!ok){ toast('ফাইল লিখতে সমস্যা হয়েছে'); return false; }
+    if(blob.size>CH) toast(`💾 সেভ হচ্ছে… ${Math.min(100,Math.round((pos+CH)/blob.size*100))}%`, 1500);
+  }
+  try{ return !!AndroidSave.finish(id); }catch(_){ return false; }
+}
+function downloadBlob(blob, name){
+  if(window.AndroidSave){ saveViaAndroid(blob, name); return; }
+  const a = document.createElement('a'); const u = URL.createObjectURL(blob);
+  a.href = u; a.download = name; a.style.display='none'; document.body.appendChild(a); a.click();
+  setTimeout(()=>{ a.remove(); URL.revokeObjectURL(u); }, 60000);
+}
+async function shareBlob(blob, name){
+  try{
+    const f = new File([blob], name, {type: blob.type || 'application/octet-stream'});
+    if(navigator.canShare && navigator.canShare({files:[f]})){ await navigator.share({files:[f], title:name}); return true; }
+  }catch(e){ if(e && e.name==='AbortError') return true; }
+  return false;
+}
+
+/* ---------- IndexedDB ---------- */
+let dbp = null;
+function idb(){
+  if(!window.indexedDB) return Promise.reject(new Error('IndexedDB নেই'));
+  return dbp || (dbp = new Promise((res,rej)=>{
+    const r = indexedDB.open('LyricStudioProDB', 2);
+    r.onupgradeneeded = ()=>{
+      const d = r.result;
+      if(!d.objectStoreNames.contains('projects')) d.createObjectStore('projects',{keyPath:'id',autoIncrement:true});
+      if(!d.objectStoreNames.contains('pblobs')) d.createObjectStore('pblobs');
+      if(!d.objectStoreNames.contains('renders')) d.createObjectStore('renders',{keyPath:'id',autoIncrement:true});
+      if(!d.objectStoreNames.contains('rblobs')) d.createObjectStore('rblobs');
+      if(!d.objectStoreNames.contains('clips')) d.createObjectStore('clips',{keyPath:'id',autoIncrement:true});
+      if(!d.objectStoreNames.contains('cblobs')) d.createObjectStore('cblobs');
+    };
+    r.onsuccess = ()=>res(r.result); r.onerror = ()=>rej(r.error);
+  }));
+}
+async function dbGetAll(store){
+  const db = await idb();
+  return new Promise((res,rej)=>{ const q = db.transaction(store).objectStore(store).getAll(); q.onsuccess=()=>res(q.result); q.onerror=()=>rej(q.error); });
+}
+async function dbGet(store,key){
+  const db = await idb();
+  return new Promise((res,rej)=>{ const q = db.transaction(store).objectStore(store).get(key); q.onsuccess=()=>res(q.result); q.onerror=()=>rej(q.error); });
+}
+async function dbPutPair(metaStore, blobStore, meta, blobVal){
+  const db = await idb();
+  return new Promise((res,rej)=>{
+    const t = db.transaction([metaStore,blobStore],'readwrite'); let id;
+    const rq = t.objectStore(metaStore).put(meta);
+    rq.onsuccess = ()=>{ id = rq.result; t.objectStore(blobStore).put(blobVal, id); };
+    t.oncomplete = ()=>res(id); t.onerror = t.onabort = ()=>rej(t.error || new Error('সেভ ব্যর্থ'));
+  });
+}
+async function dbDeletePair(metaStore, blobStore, id){
+  const db = await idb();
+  return new Promise((res,rej)=>{
+    const t = db.transaction([metaStore,blobStore],'readwrite');
+    t.objectStore(metaStore).delete(id); t.objectStore(blobStore).delete(id);
+    t.oncomplete = ()=>res(); t.onerror = ()=>rej(t.error);
+  });
+}
+
+/* ---------- shared clip library ---------- */
+const memClips = new Map();   // fallback if IndexedDB is unavailable (private mode)
+let memCounter = 0;
+function probeVideo(file){
+  return new Promise(res=>{
+    const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.preload = 'auto';
+    const u = URL.createObjectURL(file); let done = false;
+    const fin = o => { if(done) return; done = true; clearTimeout(to); URL.revokeObjectURL(u); v.removeAttribute('src'); res(o); };
+    const info = poster => ({dur: isFinite(v.duration) ? v.duration : 0, w:v.videoWidth, h:v.videoHeight, poster});
+    const to = setTimeout(()=>fin(info(null)), 8000);
+    v.onloadedmetadata = ()=>{ try{ v.currentTime = Math.min(1, (v.duration||2)/2); }catch(_){ fin(info(null)); } };
+    v.onseeked = ()=>{
+      let poster = null;
+      try{
+        const c = document.createElement('canvas'); c.width = 120; c.height = 160;
+        const g = c.getContext('2d'); drawCoverTo(g, v, v.videoWidth, v.videoHeight, 120, 160);
+        poster = c.toDataURL('image/jpeg', 0.6);
+      }catch(_){}
+      fin(info(poster));
+    };
+    v.onerror = ()=>fin({dur:0,w:0,h:0,poster:null});
+    v.src = u;
+  });
+}
+async function addClip(file, name){
+  const p = await probeVideo(file);
+  if(!(p.dur>0)){ toast(`"${name||'ক্লিপ'}" চালানো যাচ্ছে না — MP4 (H.264) বা WebM দিন`, 4000); return null; }
+  const meta = {name: name || file.name || 'clip', size:file.size, created:Date.now(), dur:p.dur, w:p.w, h:p.h, poster:p.poster};
+  try{
+    const id = await dbPutPair('clips','cblobs',meta,file);
+    if(navigator.storage?.persist) navigator.storage.persist().catch(()=>{});
+    return id;
+  }catch(e){
+    const id = -(++memCounter);
+    memClips.set(id, {meta:{...meta,id}, blob:file});
+    toast('লাইব্রেরিতে সেভ হয়নি — ক্লিপ শুধু এই সেশনে থাকবে', 4000);
+    return id;
+  }
+}
+async function renderClipLibrary(){
+  let metas = [];
+  try{ metas = await dbGetAll('clips'); }catch(_){}
+  memClips.forEach(m=>metas.push(m.meta));
+  metas.sort((a,b)=>a.created-b.created);
+  const order = new Map(state.clipIds.map((id,i)=>[id,i+1]));
+  const dur = d => `${Math.floor(d/60)}:${String(Math.floor(d%60)).padStart(2,'0')}`;
+  $('clipGrid').innerHTML = metas.map(m=>`
+    <div class="clip-card${order.has(m.id)?' sel':''}" data-id="${m.id}" title="${esc(m.name)}">
+      ${m.poster ? `<img src="${m.poster}" alt="">` : '<div class="noimg">🎬</div>'}
+      ${order.has(m.id) ? `<span class="ord">${order.get(m.id)}</span>` : ''}
+      <span class="cdur">${dur(m.dur||0)}</span>
+      <button class="cdel" data-act="del">✕</button>
+      <div class="cname">${esc(m.name)}</div>
+    </div>`).join('') || '<div class="note" style="grid-column:1/-1">লাইব্রেরিতে এখনো কোনো ক্লিপ নেই। ওপরের বাটন থেকে ক্লিপ যোগ করুন (একসাথে অনেকগুলো নেওয়া যায়)।</div>';
+}
+$('clipGrid').addEventListener('click', async e=>{
+  const card = e.target.closest('.clip-card'); if(!card) return;
+  const id = +card.dataset.id;
+  if(e.target.dataset.act==='del'){
+    if(exporting) return;
+    if(!(await modal({title:'এই ক্লিপ লাইব্রেরি থেকে মুছে ফেলবেন? (সব গানের প্রজেক্ট থেকেই সরে যাবে)', okText:'মুছুন'}))) return;
+    if(id<0) memClips.delete(id); else { try{ await dbDeletePair('clips','cblobs',id); }catch(_){} }
+    state.clipIds = state.clipIds.filter(x=>x!==id);
+    await rebuildPlaylist(); toast('ক্লিপ মুছে ফেলা হয়েছে'); return;
+  }
+  if(state.clipIds.includes(id)) state.clipIds = state.clipIds.filter(x=>x!==id);
+  else state.clipIds.push(id);
+  renderClipLibrary();               // instant feedback
+  await rebuildPlaylist();
+});
+$('clipInput').addEventListener('change', async e=>{
+  const files = [...(e.target.files||[])]; e.target.value = '';
+  if(!files.length) return;
+  let added = 0;
+  for(let i=0;i<files.length;i++){
+    toast(`ক্লিপ প্রস্তুত হচ্ছে... (${i+1}/${files.length})`, 20000);
+    const id = await addClip(files[i], files[i].name);
+    if(id!=null){ state.clipIds.push(id); added++; }
+  }
+  await rebuildPlaylist();
+  toast(added ? `${added} টি ক্লিপ যোগ ও বাছাই হয়েছে ✔` : 'কোনো ক্লিপ যোগ হয়নি', 3500);
+});
+$('clipAllBtn').addEventListener('click', async ()=>{
+  let metas = []; try{ metas = await dbGetAll('clips'); }catch(_){}
+  memClips.forEach(m=>metas.push(m.meta));
+  metas.sort((a,b)=>a.created-b.created);
+  state.clipIds = metas.map(m=>m.id); await rebuildPlaylist();
+});
+$('clipNoneBtn').addEventListener('click', async ()=>{ state.clipIds = []; await rebuildPlaylist(); });
+
+/* ---------- projects ---------- */
+async function saveProject(asNew){
+  if(!state.title.trim()){ toast('আগে গানের নাম দিন (মিডিয়া ট্যাব)'); return; }
+  const meta = { title:state.title.trim(), artist:state.artist, settings:settingsObj(),
+    lyrics:state.lyrics, audioName:blobs.audioName, imageName:blobs.imageName,
+    audioSize: blobs.audio?.size||0, imageSize: blobs.image?.size||0, updated: Date.now() };
+  if(currentId && !asNew){ meta.id = currentId; }
+  try{
+    const id = await dbPutPair('projects','pblobs', meta, {audio:blobs.audio, image:blobs.image});
+    currentId = id; refreshUI(); refreshLibrary();
+    toast(asNew ? 'নতুন প্রজেক্ট সেভ হয়েছে ✔' : 'প্রজেক্ট সেভ হয়েছে ✔');
+    if(navigator.storage?.persist) navigator.storage.persist().catch(()=>{});
+  }catch(e){ toast('সেভ করা যায়নি — ফোনের স্টোরেজ ভরা হতে পারে'); console.error(e); }
+}
+async function loadProject(id){
+  if(exporting) return toast('রেন্ডার চলছে, শেষ হলে খুলুন');
+  try{
+    const [meta, bl] = await Promise.all([dbGet('projects',id), dbGet('pblobs',id)]);
+    if(!meta) return toast('প্রজেক্ট পাওয়া যায়নি');
+    pausePlayback(); currentId = id;
+    applySettings(meta.settings);
+    state.title = meta.title; state.artist = meta.artist || '';
+    state.lyrics = (meta.lyrics||[]).map(l=>({...l})); state.selectedIndex = 0; state.currentMs = 0;
+    setAudio(bl?.audio || null, meta.audioName);
+    setImage(bl?.image || null, meta.imageName);
+    $('audioInput').value=''; $('bgInput').value='';
+    let legacy = false;
+    if(bl?.video){                       // project saved by the first version: move its single clip into the shared library
+      const cid = await addClip(bl.video, meta.videoName || 'clip.mp4');
+      if(cid!=null){ state.clipIds.push(cid); legacy = true; }
+    }
+    syncTextarea(); renderSyncList(); refreshUI(); updateTransportUI();
+    await rebuildPlaylist();
+    refreshLibrary();
+    document.querySelector('[data-tab="sync"]').click();
+    toast(`"${meta.title}" খোলা হয়েছে ✔`);
+    if(legacy) await saveProject(false);
+  }catch(e){ toast('প্রজেক্ট খুলতে সমস্যা হয়েছে'); console.error(e); }
+}
+async function newProject(){
+  if(exporting) return;
+  const ok = await modal({title:'নতুন খালি প্রজেক্ট শুরু করবেন? সেভ না করা কাজ হারিয়ে যাবে। (ক্লিপ লাইব্রেরি থাকবে)', okText:'হ্যাঁ'});
+  if(!ok) return;
+  pausePlayback(); currentId = null; state.title=''; state.artist=''; state.lyrics=[]; state.currentMs=0; state.selectedIndex=0;
+  state.clipIds = [];
+  setAudio(null); setImage(null);
+  $('lyricsText').value=''; renderSyncList(); refreshUI(); updateTransportUI(); scheduleDraft(); refreshLibrary();
+  await rebuildPlaylist();
+}
+
+async function refreshLibrary(){
+  const q = $('libSearch').value.trim().toLowerCase();
+  try{
+    let projs = await dbGetAll('projects');
+    projs.sort((a,b)=>b.updated-a.updated);
+    if(q) projs = projs.filter(p=>(p.title+' '+(p.artist||'')).toLowerCase().includes(q));
+    $('projList').innerHTML = projs.map(p=>`
+      <div class="lib-item${p.id===currentId?' current':''}" data-id="${p.id}">
+        <div class="lib-title">${esc(p.title)}${p.artist?` <span style="color:var(--muted);font-weight:500;font-size:12px">— ${esc(p.artist)}</span>`:''}</div>
+        <div class="lib-meta">
+          ${p.audioSize?`<span class="tag">🎵 ${fmtSize(p.audioSize)}</span>`:''}
+          ${(p.settings?.clipIds||[]).length?`<span class="tag">🎬 ${(p.settings.clipIds).length} ক্লিপ</span>`:''}
+          <span class="tag">📝 ${p.lyrics?.length||0} লাইন</span>
+          <span>${new Date(p.updated).toLocaleString('bn-BD')}</span>
+        </div>
+        <div class="row">
+          <button class="btn btn-primary" style="flex:1" data-act="open">খুলুন</button>
+          <button class="btn btn-danger" data-act="delproj">মুছুন</button>
+        </div>
+      </div>`).join('') || '<div class="note">এখনো কোনো প্রজেক্ট সেভ করা হয়নি। 💾 সেভ চাপুন।</div>';
+
+    const rends = (await dbGetAll('renders')).sort((a,b)=>b.created-a.created);
+    $('renderList').innerHTML = rends.map(r=>`
+      <div class="lib-item" data-id="${r.id}">
+        <div class="lib-title">${esc(r.name)}</div>
+        <div class="lib-meta"><span class="tag">${fmtSize(r.size)}</span><span>${new Date(r.created).toLocaleString('bn-BD')}</span></div>
+        <div class="row">
+          <button class="btn btn-primary" style="flex:1" data-act="dl">⬇ ডাউনলোড</button>
+          <button class="btn btn-purple" style="flex:1" data-act="share">📤 শেয়ার/সেভ</button>
+          <button class="btn btn-danger" data-act="delrender">✕</button>
+        </div>
+      </div>`).join('') || '<div class="note">রেন্ডার করা ভিডিও এখানে জমা থাকবে।</div>';
+  }catch(e){
+    $('projList').innerHTML = '<div class="note">লাইব্রেরি এই ব্রাউজারে চালু করা যায়নি (প্রাইভেট মোড হতে পারে)।</div>';
+  }
+  try{
+    if(navigator.storage?.estimate){
+      const e = await navigator.storage.estimate();
+      $('storageInfo').textContent = `স্টোরেজ: ${fmtSize(e.usage||0)} ব্যবহৃত / ${fmtSize(e.quota||0)} মোট। লাইব্রেরি শুধু এই ডিভাইস ও এই ব্রাউজারে থাকে — ক্যাশ/ডাটা মুছলে হারাবে, তাই গুরুত্বপূর্ণ ভিডিও ডাউনলোড করে রাখুন।`;
+    } else $('storageInfo').textContent = 'লাইব্রেরি শুধু এই ডিভাইসে থাকে। গুরুত্বপূর্ণ ভিডিও ডাউনলোড করে রাখুন।';
+  }catch(_){}
+}
+$('libSearch').addEventListener('input', refreshLibrary);
+$('projList').addEventListener('click', async e=>{
+  const item = e.target.closest('.lib-item'); const act = e.target.dataset.act; if(!item||!act) return;
+  const id = +item.dataset.id;
+  if(act==='open') loadProject(id);
+  if(act==='delproj'){
+    if(await modal({title:'এই প্রজেক্ট (গান ও লিরিক সহ) মুছে ফেলবেন? ক্লিপ লাইব্রেরি মুছবে না।', okText:'মুছুন'})){
+      await dbDeletePair('projects','pblobs',id); if(currentId===id){ currentId=null; refreshUI(); } refreshLibrary(); toast('মুছে ফেলা হয়েছে');
+    }
+  }
+});
+$('renderList').addEventListener('click', async e=>{
+  const item = e.target.closest('.lib-item'); const act = e.target.dataset.act; if(!item||!act) return;
+  const id = +item.dataset.id;
+  if(act==='delrender'){
+    if(await modal({title:'এই রেন্ডার করা ভিডিও মুছবেন?', okText:'মুছুন'})){ await dbDeletePair('renders','rblobs',id); refreshLibrary(); }
+    return;
+  }
+  const [meta, blob] = await Promise.all([dbGet('renders',id), dbGet('rblobs',id)]);
+  if(!blob) return toast('ফাইল পাওয়া যায়নি');
+  if(act==='dl'){ downloadBlob(blob, meta.name); toast('ডাউনলোড শুরু হয়েছে'); }
+  if(act==='share'){ const ok = await shareBlob(blob, meta.name); if(!ok) { downloadBlob(blob, meta.name); toast('শেয়ার সাপোর্ট নেই — ডাউনলোড করা হচ্ছে'); } }
+});
+$('saveProjBtn').addEventListener('click', ()=>saveProject(false));
+$('saveNewBtn').addEventListener('click', ()=>saveProject(true));
+$('quickSaveBtn').addEventListener('click', ()=>saveProject(false));
+$('newProjBtn').addEventListener('click', newProject);
+
+/* ---------- export ---------- */
+function setExportUI(on){
+  $('exportBtn').disabled = on; $('cancelExportBtn').style.display = on ? '' : 'none';
+  $('expProgressWrap').style.display = on ? '' : 'none';
+  if(!on) $('expProgress').style.width = '0';
+}
+async function startExport(){
+  if(exporting) return;
+  if(typeof MediaRecorder==='undefined' || !stage.captureStream){ exportStatus.textContent='এই ব্রাউজারে ভিডিও রেন্ডার সাপোর্ট নেই। Chrome ব্যবহার করুন।'; return; }
+  if(!state.lyrics.length){ toast('আগে লিরিক যোগ করুন'); return; }
+  pausePlayback();
+  await ensureFont();
+  const stream = stage.captureStream(30);
+  if(state.hasAudio){
+    if(initAudioGraph()){
+      try{
+        if(audioCtx.state==='suspended') await audioCtx.resume();
+        mediaDest.stream.getAudioTracks().forEach(t=>stream.addTrack(t));
+      }catch(err){ console.warn(err); }
+    } else toast('⚠ এই ব্রাউজারে গানের শব্দ ভিডিওতে যাবে না', 4000);
+  }
+  const cands = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'];
+  const mime = cands.find(m=>MediaRecorder.isTypeSupported(m)) || '';
+  try{ recorder = mime ? new MediaRecorder(stream,{mimeType:mime, videoBitsPerSecond:4000000}) : new MediaRecorder(stream); }
+  catch(_){ recorder = new MediaRecorder(stream); }
+  exportChunks = []; exportCancelled = false; stopping = false;
+  recorder.ondataavailable = ev => { if(ev.data && ev.data.size>0) exportChunks.push(ev.data); };
+  recorder.onstop = async ()=>{
+    exporting = false; setExportUI(false);
+    try{ wakeLock && wakeLock.release(); }catch(_){} wakeLock=null;
+    seekTo(0);
+    if(exportCancelled){ exportStatus.textContent = 'রেন্ডার বাতিল করা হয়েছে।'; return; }
+    const type = recorder.mimeType || mime || 'video/webm';
+    let ext = type.includes('mp4') ? 'mp4' : 'webm';
+    let blob = new Blob(exportChunks, {type}); exportChunks = [];
+    let note = '';
+    exportStatus.textContent = '⏳ ভিডিও ফাইল ঠিক করা হচ্ছে (সময়-তথ্য ও অডিও)… একটু অপেক্ষা করুন';
+    if(ext==='mp4'){
+      try{
+        const isMp3 = blobs.audio && (/mpeg|mp3/i.test(blobs.audio.type||'') || /\.mp3$/i.test(blobs.audioName||''));
+        const r = await MP4FIX.fix(new Uint8Array(await blob.arrayBuffer()), {
+          mp3: isMp3 ? new Uint8Array(await blobs.audio.arrayBuffer()) : null,
+          audioOffset: audioPlayingPerf ? Math.max(0, Math.min(3, (audioPlayingPerf-recStartPerf)/1000)) : 0.15
+        });
+        blob = r.blob; const i = r.info;
+        const vtxt = `ভিডিও ${i.videoCodec||'H.264'} ${i.fps||''}fps`;
+        if(i.aac) note = `MP4 • ${vtxt} • অডিও AAC ✔`;
+        else if(i.mp3) note = `MP4 • ${vtxt} • অডিও MP3 (এই ফোনে AAC বানানো যায়নি)`;
+        else note = `MP4 • ${vtxt} • অডিও ${i.audioCodec||'নেই'} ⚠ Facebook/InShot-এ নাও চলতে পারে`;
+        if(i.aacError) console.warn('AAC:', i.aacError);
+        if(i.mp3Error) console.warn('MP3:', i.mp3Error);
+      }catch(err){
+        console.warn('mp4 fix failed', err);
+        note = '⚠ ফাইল ঠিক করা যায়নি, আসল ফাইল রাখা হলো';
+      }
+    } else {
+      note = '⚠ এই ফোনের ব্রাউজার WebM-এ রেকর্ড করেছে — Facebook/InShot-এ নাও চলতে পারে';
+    }
+    const name = `${safeName(state.title)}_${new Date().toISOString().slice(0,16).replace(/[:T]/g,'-')}.${ext}`;
+    exportStatus.textContent = `✔ রেন্ডার শেষ (${fmtSize(blob.size)}, ${note})। নিচের বাটনে ডাউনলোড বা শেয়ার করুন।`;
+    const box = $('exportResult'); box.innerHTML = '';
+    const dl = document.createElement('button'); dl.className='btn btn-primary'; dl.style.flex='1'; dl.textContent='⬇ ডাউনলোড';
+    dl.onclick = ()=>{ downloadBlob(blob,name); toast('ডাউনলোড শুরু হয়েছে'); };
+    const sh = document.createElement('button'); sh.className='btn btn-purple'; sh.style.flex='1'; sh.textContent='📤 শেয়ার / ফাইলে সেভ';
+    sh.onclick = async ()=>{ if(!(await shareBlob(blob,name))){ downloadBlob(blob,name); toast('শেয়ার সাপোর্ট নেই — ডাউনলোড করা হচ্ছে'); } };
+    box.append(dl, sh);
+    downloadBlob(blob, name);
+    try{
+      await dbPutPair('renders','rblobs',{name,size:blob.size,created:Date.now(),title:state.title,ext}, blob);
+      toast('ভিডিও লাইব্রেরিতেও সেভ হয়েছে ✔'); refreshLibrary();
+    }catch(e){ toast('লাইব্রেরিতে সেভ হয়নি (স্টোরেজ ভরা?) — এখনই ডাউনলোড করে নিন', 4000); }
+  };
+  exporting = true; setExportUI(true);
+  try{ if(navigator.wakeLock) wakeLock = await navigator.wakeLock.request('screen'); }catch(_){}
+  seekTo(0);
+  audioPlayingPerf = 0; recStartPerf = performance.now();
+  recorder.start(500);
+  await startPlayback();
+  exportStatus.textContent = `রেকর্ডিং চলছে (${Math.round(totalMs()/1000)} সেকেন্ড)... স্ক্রিন অন রাখুন, অন্য অ্যাপে যাবেন না।`;
+}
+function stopRecording(){
+  if(!recorder || stopping || recorder.state==='inactive') return;
+  stopping = true;
+  setTimeout(()=>{ try{ recorder.stop(); }catch(_){ } }, 400);
+}
+$('exportBtn').addEventListener('click', startExport);
+$('cancelExportBtn').addEventListener('click', ()=>{ if(!exporting) return; exportCancelled = true; pausePlayback(); stopping=false; stopRecording(); });
+document.addEventListener('visibilitychange', ()=>{ if(document.hidden && exporting) toast('⚠ অ্যাপ ব্যাকগ্রাউন্ডে গেলে রেন্ডার নষ্ট হতে পারে', 4000); });
+
+/* ---------- init ---------- */
+(function init(){
+  let restored = false;
+  try{
+    const d = JSON.parse(localStorage.getItem('lsp_draft2')||'null');
+    if(d && d.s){ applySettings(d.s); if(Array.isArray(d.lyrics)){ state.lyrics = d.lyrics; restored = true; } }
+  }catch(_){}
+  if(!restored){ state.title='তুমি আসবে বলে'; parseInputLyrics(DEFAULT_LRC); }
+  syncTextarea(); setRatio(state.ratio); refreshUI(); renderSyncList(); updateTransportUI();
+  ensureFont(); idb().then(()=>rebuildPlaylist()).catch(()=>{ updateClipInfo(); renderClipLibrary(); });
+  requestAnimationFrame(tick);
+})();
+})();
+</script>
+</body>
+</html>
