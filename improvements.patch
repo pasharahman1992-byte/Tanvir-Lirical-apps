@@ -136,7 +136,7 @@
    try{ recorder = mime ? new MediaRecorder(stream,{mimeType:mime, videoBitsPerSecond:4000000}) : new MediaRecorder(stream); }
    catch(_){ recorder = new MediaRecorder(stream); }
 @@ -1626,14 +1724,14 @@
-     let blob = new Blob(exportChunks, {type});
+     let blob = new Blob(exportChunks, {type}); exportChunks = [];
      let note = '';
      exportStatus.textContent = '⏳ ভিডিও ফাইল ঠিক করা হচ্ছে (সময়-তথ্য ও অডিও)… একটু অপেক্ষা করুন';
 -    if(ext==='mp4'){
